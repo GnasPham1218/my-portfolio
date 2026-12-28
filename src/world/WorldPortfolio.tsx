@@ -4,22 +4,27 @@ import {
   MESUB_SUMMARY, MESUB_TAGS, MESUB_URL, METRICS, ORGANIC_LINKS, ORGANIC_PERIOD, ORGANIC_POINTS, ORGANIC_SUMMARY, ORGANIC_TAGS, RESUME_URL, SKILL_GROUPS,
 } from "../data";
 import { prefersReducedMotion } from "../space/support";
-import { startEngine, type Engine, type RoomId } from "./engine";
+import { startEngine, type Engine } from "./engine";
 import { GymTool } from "./GymTools";
 import { LibraryTool, type LibraryToolId } from "./LibraryTools";
+import { playLofi } from "./lofi";
 import { PLACES, type PlaceId, type SpotId } from "./places";
+import { PostTool, type PostToolId } from "./PostTools";
 import type { UseId } from "./room";
 import { EMPTY_SHOP } from "./shopData";
 import { ShopTool, type ShopToolId } from "./ShopTools";
+import { StudyTool, type StudyToolId } from "./StudyTools";
 import type { Workout } from "./workout";
 import "./world.css";
 
 const BASE = import.meta.env.BASE_URL;
 const place = (id: PlaceId) => PLACES.find((p) => p.id === id)!;
 const isPlace = (id: string): id is PlaceId => PLACES.some((p) => p.id === id);
-const isRoom = (id: string): id is RoomId => ["maifit", "mesub", "organic"].includes(id);
 const inLibrary = (id: UseId): id is LibraryToolId => ["screen", "desk", "mic", "cards"].includes(id);
 const inShop = (id: UseId): id is ShopToolId => ["basket", "pay", "stock", "phone"].includes(id);
+const inStudy = (id: UseId): id is StudyToolId => ["about", "skills", "study", "hobby"].includes(id);
+const inPost = (id: UseId): id is PostToolId => ["letter", "links", "files", "bell"].includes(id);
+const inGym = (id: UseId): id is "mat" | "bot" | "food" | "wall" => ["mat", "bot", "food", "wall"].includes(id);
 
 function Project(props: { logo: string; wide?: boolean; name: string; meta: string; summary: string; points: string[]; tags: string[]; children: ReactNode }) {
   return (
@@ -39,7 +44,7 @@ const Out = ({ href, main, children }: { href: string; main?: boolean; children:
   <a className={main ? "w-btn main" : "w-btn"} href={href} target="_blank" rel="noopener noreferrer">{children}</a>
 );
 
-function PanelBody({ id, onInside }: { id: PlaceId; onInside: (id: RoomId) => void }) {
+function PanelBody({ id, onInside }: { id: PlaceId; onInside: (id: PlaceId) => void }) {
   const [copied, setCopied] = useState(false);
   if (id === "maifit")
     return (
@@ -88,7 +93,8 @@ function PanelBody({ id, onInside }: { id: PlaceId; onInside: (id: RoomId) => vo
           {copied ? "Email copied ✓" : EMAIL}
         </button>
         <div className="w-actions">
-          <Out main href={`mailto:${EMAIL}`}>Write an email</Out>
+          <button type="button" className="w-btn main" onClick={() => onInside("contact")}>Step inside the post office</button>
+          <Out href={`mailto:${EMAIL}`}>Write an email</Out>
           <Out href={LINKEDIN_URL}>LinkedIn</Out>
           <Out href={GITHUB_URL}>GitHub</Out>
           <a className="w-btn" href="tel:+84903915722">+84 903 915 722</a>
@@ -111,7 +117,10 @@ function PanelBody({ id, onInside }: { id: PlaceId; onInside: (id: RoomId) => vo
           <ul>{g.items.map((s) => <li key={s.name}><img src={s.icon} alt="" width="18" height="18" />{s.name}</li>)}</ul>
         </div>
       ))}
-      <div className="w-actions"><Out main href={RESUME_URL}>View résumé</Out></div>
+      <div className="w-actions">
+        <button type="button" className="w-btn main" onClick={() => onInside("home")}>Step inside my room</button>
+        <Out href={RESUME_URL}>View résumé</Out>
+      </div>
     </>
   );
 }
@@ -164,7 +173,7 @@ export default function WorldPortfolio({ onClassic }: { onClassic: () => void })
   const [started, setStarted] = useState(false);
   const [near, setNear] = useState<PlaceId | SpotId | null>(null);
   const [open, setOpen] = useState<PlaceId | null>(null);
-  const [inside, setInside] = useState<RoomId | null>(null);
+  const [inside, setInside] = useState<PlaceId | null>(null);
   const [tool, setTool] = useState<UseId | null>(null);
   const [fade, setFade] = useState(false);
   const [node, setNode] = useState<NodeId>("spring");
@@ -172,6 +181,8 @@ export default function WorldPortfolio({ onClassic }: { onClassic: () => void })
   const [picked, setPicked] = useState<{ item: string } | null>(null);
   /** the basket and the demo order, kept while the visitor walks around */
   const [shop, setShop] = useState(EMPTY_SHOP);
+  /** the record in my room; it plays on while the visitor walks around in there */
+  const [lofi, setLofi] = useState(false);
   const [workout, setWorkout] = useState({ reps: 0, last: "" });
 
   const visit = useCallback((id: PlaceId) => {
@@ -190,9 +201,10 @@ export default function WorldPortfolio({ onClassic }: { onClassic: () => void })
     }, 260);
   }, []);
   const enterRoom = useCallback(
-    (id: RoomId) => {
+    (id: PlaceId) => {
       go(() => {
         setOpen(null);
+        setTool(null);
         setInside(id);
         engine.current?.enterRoom(id);
       });
@@ -205,8 +217,7 @@ export default function WorldPortfolio({ onClassic }: { onClassic: () => void })
   }, []);
   const enter = useCallback(
     (id: PlaceId | SpotId) => {
-      if (isRoom(id)) enterRoom(id);
-      else if (isPlace(id)) visit(id);
+      if (isPlace(id)) enterRoom(id);
       else if (id === "door")
         go(() => {
           setInside(null);
@@ -220,11 +231,21 @@ export default function WorldPortfolio({ onClassic }: { onClassic: () => void })
         if (id === "wall") pickNode("spring");
       }
     },
-    [enterRoom, go, pickNode, visit],
+    [enterRoom, go, pickNode],
   );
   useEffect(() => {
     if (inside === "organic") engine.current?.shop?.setShop(shop);
   }, [inside, shop]);
+  useEffect(() => {
+    if (!lofi || inside !== "home") return;
+    const stop = playLofi();
+    engine.current?.study?.setPlaying(true);
+    return () => {
+      stop();
+      engine.current?.study?.setPlaying(false);
+      setLofi(false);
+    };
+  }, [lofi, inside]);
   const stopTool = useCallback(() => {
     setTool(null);
     engine.current?.stopUsing();
@@ -325,7 +346,8 @@ export default function WorldPortfolio({ onClassic }: { onClassic: () => void })
           {inside && (
             <div className="w-inside">
               <button type="button" className="w-btn" onClick={() => enter("door")}>← Back to town</button>
-              <button type="button" className="w-btn" onClick={() => visit(inside)}>Project details</button>
+              <button type="button" className="w-btn" onClick={() => visit(inside)}>{inside === "home" || inside === "contact" ? "Short version" : "Project details"}</button>
+              {lofi && <button type="button" className="w-btn main" onClick={() => setLofi(false)}>Turn off the music</button>}
             </div>
           )}
           <button type="button" className="w-jump" onClick={() => engine.current?.jump()}>Jump</button>
@@ -346,7 +368,9 @@ export default function WorldPortfolio({ onClassic }: { onClassic: () => void })
 
       {tool && engine.current && inLibrary(tool) && <LibraryTool key={tool} tool={tool} engine={engine.current} picked={picked} onClose={stopTool} />}
       {tool && engine.current && inShop(tool) && <ShopTool key={tool} tool={tool} engine={engine.current} picked={picked} shop={shop} setShop={setShop} onUse={enter} onClose={stopTool} />}
-      {tool && engine.current && !inLibrary(tool) && !inShop(tool) && <GymTool key={tool} tool={tool} engine={engine.current} workout={workout} node={node} onNode={pickNode} onReset={() => setWorkout({ reps: 0, last: "" })} onClose={stopTool} />}
+      {tool && engine.current && inStudy(tool) && <StudyTool key={tool} tool={tool} engine={engine.current} picked={picked} lofi={lofi} setLofi={setLofi} onClose={stopTool} onGym={() => enterRoom("maifit")} />}
+      {tool && engine.current && inPost(tool) && <PostTool key={tool} tool={tool} engine={engine.current} picked={picked} onClose={stopTool} />}
+      {tool && engine.current && inGym(tool) && <GymTool key={tool} tool={tool} engine={engine.current} workout={workout} node={node} onNode={pickNode} onReset={() => setWorkout({ reps: 0, last: "" })} onClose={stopTool} />}
       <div className={fade ? "w-fade on" : "w-fade"} />
     </div>
   );

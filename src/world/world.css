@@ -175,3 +175,19 @@
 .w-steps li { padding-top: 8px; border-top: 5px solid var(--line); }
 .w-steps .on { border-color: var(--tone); color: var(--ink); font-weight: 700; }
 .at-organic .w-reply { background: #e6f1df; }
+
+/* ─── My room and the post office ──────────────────────────────────────────── */
+.at-home { --tone: #2f5687; }
+.w-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0; }
+.w-tabs button { min-height: 40px; padding: 5px 14px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-weight: 600; }
+.w-tabs button:hover { border-color: var(--tone); }
+.w-tabs button[aria-pressed="true"] { background: var(--tone); border-color: var(--tone); color: #fff; }
+.w-panel .w-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 14px 0; padding: 0; list-style: none; }
+.w-games li { display: grid; grid-template-rows: 78px auto; justify-items: center; gap: 6px; padding: 12px 8px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font-size: 14px; font-weight: 600; text-align: center; }
+.w-games img { width: 100%; height: 100%; object-fit: contain; }
+.w-song { aspect-ratio: 16 / 9; margin-top: 12px; border-radius: 12px; overflow: hidden; background: #000; }
+.w-song[hidden] { display: none; }
+.w-song iframe { display: block; width: 100%; height: 100%; border: 0; }
+.world .w-link { color: var(--tone); text-decoration: underline; text-underline-offset: 2px; }
+.w-field { display: grid; gap: 5px; margin-top: 14px; font-weight: 600; }
+.w-field :is(input, textarea) { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 400; resize: vertical; }

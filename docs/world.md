@@ -8,15 +8,15 @@ Portfolio là một khu phố nhỏ low-poly trên đảo bay. Người xem đi�
 
 | `id` | Nhà | Nội dung | Bên trong |
 |---|---|---|---|
-| `home` | Nhà gỗ | About, Skills, CV | chưa làm |
+| `home` | Nhà gỗ | About, Skills, CV, sở thích | **đã làm** |
 | `maifit` | Phòng tập | MAIFit | **đã làm** |
-| `organic` | Cửa hàng | Organic Food | chưa làm |
+| `organic` | Cửa hàng | Organic Food | **đã làm** |
 | `mesub` | Thư viện | meSub | **đã làm** |
-| `contact` | Bưu điện | Contact | không cần vào trong |
+| `contact` | Bưu điện | Contact | **đã làm** |
 
 Bản vũ trụ (`src/space`) và bản 2D (`src/Portfolio.tsx`) phải được giữ nguyên. Bản mặc định chọn bằng `DEFAULT_3D` trong `src/App.tsx`, hiện là `"space"`. Xem khu phố: `npm run dev`, mở `/?view=world`.
 
-Ảnh mẫu nằm trong `docs/world-ref/`: `town.jpg`, `dog.jpg`, `gym.jpg`, `bot.jpg`, `mesub.jpg`. Model dựng bằng code theo các ảnh này, không dùng file `.glb`.
+Ảnh mẫu nằm trong `docs/world-ref/`: `town.jpg`, `dog.jpg`, `gym.jpg`, `bot.jpg`, `mesub.jpg`, `organic.jpg`, `home.jpg`, `contact.jpg`. Model dựng bằng code theo các ảnh này, không dùng file `.glb`.
 
 ## Các file
 
@@ -28,10 +28,15 @@ Bản vũ trụ (`src/space`) và bản 2D (`src/Portfolio.tsx`) phải được
 | `dog.ts` | Chú chó: có gối, khuỷu tay; đi, nhảy, vẫy tay, squat, hít đất (`pose`) |
 | `bot.ts` | MBotFit: mặt là canvas, các kiểu `happy`, `think`, `talk`, `cheer` |
 | `room.ts` | Kiểu `Room` chung cho mọi phòng: vật cản, chỗ tương tác, góc máy (`Shot`), màn hình canvas (`screen`) |
+| `shell.ts` | Khung chung của 4 phòng meSub, Organic, home, contact: sàn, tường, cửa, màn hình lớn, đèn, cây; mỗi phòng chỉ đổi bảng màu và đồ đạc |
 | `library.ts` | Phòng meSub: đồ đạc, màn chiếu, bảng thẻ, màn hình bàn học và góc thu âm |
 | `libraryData.ts` | Phụ đề, từ nghe sai, thẻ từ vựng, mốc thời gian của giọng đọc, lấy từ repo meSub |
 | `LibraryTools.tsx` | Các bảng điều khiển trong phòng meSub |
 | `youtube.ts` | Trình phát YouTube (`youtube-nocookie`), chỉ tải khi người xem mở màn chiếu hoặc bảng thẻ |
+| `shop.ts`, `shopData.ts`, `ShopTools.tsx` | Phòng Organic Food: đồ đạc, dữ liệu (tên, giá, thuế, phí ship lấy từ dự án thật), bảng điều khiển |
+| `study.ts`, `StudyTools.tsx` | Phòng của Sang: bàn, kệ kỹ năng, bằng cấp, sở thích |
+| `lofi.ts` | Nhạc lofi tạo bằng WebAudio, không có file nhạc nên không vướng bản quyền |
+| `post.ts`, `PostTools.tsx` | Bưu điện: hộp thư, hai cổng GitHub và LinkedIn, kệ CV, chuông |
 | `gym.ts` | Phòng tập: đồ đạc, vật cản, chỗ tương tác, góc máy, màn hình canvas |
 | `gymData.ts` | Số liệu món ăn và câu trả lời của MBotFit, lấy từ repo MAIFit |
 | `workout.ts` | Luật đếm rep, giống `docs/modules/workout.md` của MAIFit |
@@ -54,12 +59,31 @@ Bản vũ trụ (`src/space`) và bản 2D (`src/Portfolio.tsx`) phải được
 - **Micro:** 3 đoạn `public/world/voice-*.mp3` tạo bằng chính giọng VieNeu của meSub, chữ đổi màu theo mốc thời gian đo được.
 - **Bảng 9 thẻ:** nghe câu trong video rồi gõ từ bị che; từ quên quay lại trong cùng lượt.
 
+## Phòng Organic Food đang có
+
+- **Kệ rau:** 9 sản phẩm với tên và giá thật; bấm vào thùng hoặc nút để bỏ vào giỏ.
+- **Quầy:** VAT 8%, ship 25.000đ, miễn phí khi tạm tính trên 500.000đ. QR là hình giả, có chữ DEMO. Quét xong: Payment `SUCCESS`, Invoice `PAID`, Order `PROCESSING`, hóa đơn chạy ra.
+- **Kho:** tồn kho trừ ngay khi đặt, hủy thì cộng lại; giao hàng, đã giao, rồi yêu cầu hoàn tiền hoặc đổi hàng.
+- **Điện thoại lớn:** ảnh chụp app thật, tải từ README của repo `Organic_Mobile_App` trên GitHub. Đổi tên hoặc xóa ảnh trong repo đó thì phòng này mất ảnh.
+
+## Phòng của Sang đang có
+
+- **Bàn:** giới thiệu, kỳ thực tập ở SaigonLab, CV.
+- **Kệ kỹ năng:** 5 khối, mỗi khối là một nhóm trong `SKILL_GROUPS`.
+- **Tường bằng cấp:** HUIT, TOEIC.
+- **Sở thích:** game, nhạc, tập bodyweight. "Bình Yên" phát bằng trình phát YouTube chính thức (kênh Vũ Official), chỉ tải khi bấm. Nhạc chỉ kêu khi người xem bấm.
+
+Logo game trong `public/world/games/` lấy từ Wikimedia Commons (`Roblox Logo 2022.svg`, `League of Legends 2019 vector.svg`, `Teamfight Tactics logo.svg`, `Valorant logo - pink color version.svg`) và Wikipedia tiếng Anh (`Arena of Valor Logo 2021.png`, ghi là "fair use"). Đây là nhãn hiệu của các hãng game.
+
+## Bưu điện đang có
+
+- **Hộp thư:** viết thư rồi mở app email của người xem (`mailto:`); trang web không tự gửi gì.
+- **Hai cổng:** GitHub, LinkedIn. **Kệ:** CV. **Chuông:** email và số điện thoại.
+
 ## Việc tiếp theo
 
-1. **Cửa hàng Organic Food:** bỏ rau củ vào giỏ, quét QR giả ở quầy, đơn đổi sang "đã thanh toán" và in hóa đơn; kho hàng; điện thoại lớn chiếu app mobile.
-2. **Nhà About me:** kệ kỹ năng, bằng HUIT, TOEIC, bàn có CV, góc kể về kỳ thực tập.
-3. Thử trên laptop và điện thoại thật. Đến giờ mới chỉ chạy trên máy ảo không có card đồ họa, và Unikey mới chỉ được giả lập.
-4. Khi ưng thì đổi `DEFAULT_3D` sang `"world"`.
+1. Thử trên laptop và điện thoại thật. Đến giờ mới chỉ chạy trên máy ảo không có card đồ họa, và Unikey mới chỉ được giả lập.
+2. Khi ưng thì đổi `DEFAULT_3D` sang `"world"`.
 
 Thêm một phòng: viết hàm trả về `Room` (xem `library.ts`), thêm `id` vào `RoomId` và `enterRoom` trong `engine.ts`, rồi thêm bảng điều khiển React.
 

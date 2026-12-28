@@ -7,8 +7,10 @@ import type { BotMood } from "./bot";
 import type { Plate } from "./gymData";
 import { createKeys } from "./keys";
 import { atDoor, ISLAND_RADIUS, PLACES, type Block, type Circle, type Place, type PlaceId, type SpotId } from "./places";
+import { createPost } from "./post";
 import type { Room, UseId } from "./room";
 import { createShop } from "./shop";
+import { createStudy } from "./study";
 import { createTown } from "./town";
 import { Workout, type Exercise } from "./workout";
 
@@ -22,9 +24,6 @@ export interface EngineEvents {
   /** one part of a wall was clicked: a panel in the gym, a card in the library */
   onPick: (spot: UseId, item: string) => void;
 }
-
-/** the buildings with something inside */
-export type RoomId = "maifit" | "mesub" | "organic";
 
 const TOWN_BLOCKS: Block[] = PLACES;
 const ROOM = 6.55; // how far the dog can walk from the middle of a room
@@ -65,6 +64,8 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
   let gym: ReturnType<typeof createGym> | null = null;
   let library: ReturnType<typeof createLibrary> | null = null;
   let shop: ReturnType<typeof createShop> | null = null;
+  let study: ReturnType<typeof createStudy> | null = null;
+  let post: ReturnType<typeof createPost> | null = null;
   const dog = createDog();
   scene.add(dog.root);
 
@@ -451,7 +452,7 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     dog.root.position.copy(pos);
     dog.root.position.y += 0.06 - wade * 0.3;
     dog.root.rotation.y = heading;
-    dog.update(dt, { speed: push > 0.05 ? speed * (1 - wade * 0.4) : 0, grounded: pos.y < 0.05, wave, pose: workout ? { kind: workout.kind, k: workout.k } : undefined });
+    dog.update(dt, { speed: push > 0.05 ? speed * (1 - wade * 0.4) : 0, grounded: pos.y < 0.05, wave, pose: workout ? { kind: workout.kind, k: workout.k } : room?.pose?.() });
     if (room) room.update(clock, dt, pos, workout);
     else town.update(clock, reduced ? dt * 0.3 : dt);
   };
@@ -546,11 +547,13 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
       pos.set(0, 0, 9.6);
       heading = 0;
     },
-    enterRoom(id: RoomId) {
+    enterRoom(id: PlaceId) {
       if (id === "maifit" && !gym) scene.add((gym = createGym()).group);
       if (id === "mesub" && !library) scene.add((library = createLibrary()).group);
       if (id === "organic" && !shop) scene.add((shop = createShop()).group);
-      setRoom({ maifit: gym, mesub: library, organic: shop }[id]);
+      if (id === "home" && !study) scene.add((study = createStudy()).group);
+      if (id === "contact" && !post) scene.add((post = createPost()).group);
+      setRoom({ maifit: gym, mesub: library, organic: shop, home: study, contact: post }[id]);
       mode = "walk";
       focus = null;
       pos.set(0.4, 0, 4.9);
@@ -613,6 +616,12 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     },
     get shop() {
       return shop;
+    },
+    get study() {
+      return study;
+    },
+    get post() {
+      return post;
     },
     /** Where the big screen of the library is on the page, in pixels from the canvas corner. */
     screenBox() {

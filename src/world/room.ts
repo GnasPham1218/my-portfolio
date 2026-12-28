@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Block, Circle, PlaceId, Spot, SpotId } from "./places";
+import type { DogState } from "./dog";
 import type { Workout } from "./workout";
 
 export type UseId = Exclude<SpotId, "door">;
@@ -31,6 +32,8 @@ export interface Room {
   /** the panel or screen a ray points at; `item` names one part of it */
   pick(from: THREE.Vector3, dir: THREE.Vector3): { spot: UseId; item?: string } | null;
   update(t: number, dt: number, dog: THREE.Vector3, workout: Workout | null): void;
+  /** what the dog is doing, when it is not just standing there */
+  pose?(): DogState["pose"];
   /** the visitor stopped using something */
   reset(): void;
 }

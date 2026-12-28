@@ -206,7 +206,7 @@ export function ShopTool({ tool, engine, picked, onClose, ...rest }: Props & { t
   const box = useRef<HTMLElement>(null);
   useEffect(() => box.current?.focus(), []);
   return (
-    <aside ref={box} className="w-panel at-organic" role="dialog" tabIndex={-1}>
+    <aside ref={box} className="w-panel at-organic" role="dialog" aria-label={{ basket: "Basket", pay: "Checkout", stock: "Follow the order", phone: "Mobile app" }[tool]} tabIndex={-1}>
       <button type="button" className="w-close" onClick={onClose} aria-label="Stop and keep walking">✕</button>
       {tool === "basket" && <Basket {...rest} picked={picked} />}
       {tool === "pay" && <Pay {...rest} />}
