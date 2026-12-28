@@ -676,6 +676,14 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
       const [w, h] = [host.clientWidth / 2, host.clientHeight / 2];
       return { left: (a[0] + 1) * w, top: (1 - a[1]) * h, width: (b[0] - a[0]) * w, height: (a[1] - b[1]) * h };
     },
+    /**
+     * Puts a still of the view behind the canvas. With a video on top, some browsers leave out a part of the
+     * canvas next to it, and the page behind would show there as a pale block.
+     */
+    backdrop(on: boolean) {
+      if (on) renderer.render(scene, camera); // the picture can only be read right after drawing
+      host.style.background = on ? `url(${canvas.toDataURL("image/jpeg", 0.9)}) 0 0 / 100% 100%` : "";
+    },
     stick(x: number, y: number) {
       stick.x = x;
       stick.y = y;

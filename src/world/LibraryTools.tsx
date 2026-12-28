@@ -60,7 +60,9 @@ function Cinema({ engine }: { engine: Engine }) {
   const caption = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>("both");
   const [now, setNow] = useState<ReturnType<typeof subtitleAt>>(null);
+  const still = useRef({ at: "", frames: 0 });
   useEffect(() => video.current?.play(), [video]);
+  useEffect(() => () => engine.backdrop(false), [engine]);
   useFrame(() => {
     // the player lies exactly on the big screen of the room
     const at = engine.screenBox();
@@ -74,6 +76,10 @@ function Cinema({ engine }: { engine: Engine }) {
       css.width = `${BAR.w * unit}px`;
       css.gap = `${(BAR.y[0] - BAR.y[1] - BAR.h) * unit}px`;
       css.setProperty("--bar", `${BAR.h * unit}px`);
+      // once the camera has arrived, and again after a resize
+      const key = [at.left, at.top, at.width].map(Math.round).join();
+      if (key !== still.current.at) still.current = { at: key, frames: 0 };
+      else if (++still.current.frames === 15) engine.backdrop(true);
     }
     const next = subtitleAt(video.current?.ms ?? 0, mode);
     if (JSON.stringify(next) !== JSON.stringify(now)) setNow(next);
