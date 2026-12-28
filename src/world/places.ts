@@ -49,7 +49,7 @@ export interface Block {
   hd: number;
   h: number;
 }
-export type SpotId = "mat" | "bot" | "food" | "wall" | "screen" | "desk" | "mic" | "cards" | "door";
+export type SpotId = "mat" | "bot" | "food" | "wall" | "screen" | "desk" | "mic" | "cards" | "basket" | "pay" | "stock" | "phone" | "door";
 export interface Spot {
   id: SpotId;
   x: number;

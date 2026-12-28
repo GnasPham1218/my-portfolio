@@ -5,7 +5,7 @@ import { ANSWERS, FOODS, totals, type Plate } from "./gymData";
 import type { UseId } from "./room";
 import { RULES, type Exercise } from "./workout";
 
-export type Tool = Exclude<UseId, "screen" | "desk" | "mic" | "cards">;
+export type Tool = Extract<UseId, "mat" | "bot" | "food" | "wall">;
 
 function Mat({ engine, workout, onReset }: { engine: Engine; workout: { reps: number; last: string }; onReset: () => void }) {
   const [kind, setKind] = useState<Exercise>("squat");

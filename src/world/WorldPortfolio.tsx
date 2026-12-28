@@ -9,14 +9,17 @@ import { GymTool } from "./GymTools";
 import { LibraryTool, type LibraryToolId } from "./LibraryTools";
 import { PLACES, type PlaceId, type SpotId } from "./places";
 import type { UseId } from "./room";
+import { EMPTY_SHOP } from "./shopData";
+import { ShopTool, type ShopToolId } from "./ShopTools";
 import type { Workout } from "./workout";
 import "./world.css";
 
 const BASE = import.meta.env.BASE_URL;
 const place = (id: PlaceId) => PLACES.find((p) => p.id === id)!;
 const isPlace = (id: string): id is PlaceId => PLACES.some((p) => p.id === id);
-const isRoom = (id: string): id is RoomId => id === "maifit" || id === "mesub";
+const isRoom = (id: string): id is RoomId => ["maifit", "mesub", "organic"].includes(id);
 const inLibrary = (id: UseId): id is LibraryToolId => ["screen", "desk", "mic", "cards"].includes(id);
+const inShop = (id: UseId): id is ShopToolId => ["basket", "pay", "stock", "phone"].includes(id);
 
 function Project(props: { logo: string; wide?: boolean; name: string; meta: string; summary: string; points: string[]; tags: string[]; children: ReactNode }) {
   return (
@@ -53,7 +56,10 @@ function PanelBody({ id, onInside }: { id: PlaceId; onInside: (id: RoomId) => vo
   if (id === "organic")
     return (
       <Project wide logo="sign-organic.png" name="Organic Food" meta={`Team leader, team of 2 · graduation project · ${ORGANIC_PERIOD}`} summary={ORGANIC_SUMMARY} points={ORGANIC_POINTS} tags={ORGANIC_TAGS}>
-        <div className="w-actions">{ORGANIC_LINKS.map((l, i) => <Out key={l.label} main={i === 0} href={l.href}>{l.label}</Out>)}</div>
+        <div className="w-actions">
+          <button type="button" className="w-btn main" onClick={() => onInside("organic")}>Step inside the shop</button>
+          {ORGANIC_LINKS.map((l) => <Out key={l.label} href={l.href}>{l.label}</Out>)}
+        </div>
       </Project>
     );
   if (id === "mesub")
@@ -164,6 +170,8 @@ export default function WorldPortfolio({ onClassic }: { onClassic: () => void })
   const [node, setNode] = useState<NodeId>("spring");
   /** the card clicked on the board of the library */
   const [picked, setPicked] = useState<{ item: string } | null>(null);
+  /** the basket and the demo order, kept while the visitor walks around */
+  const [shop, setShop] = useState(EMPTY_SHOP);
   const [workout, setWorkout] = useState({ reps: 0, last: "" });
 
   const visit = useCallback((id: PlaceId) => {
@@ -214,6 +222,9 @@ export default function WorldPortfolio({ onClassic }: { onClassic: () => void })
     },
     [enterRoom, go, pickNode, visit],
   );
+  useEffect(() => {
+    if (inside === "organic") engine.current?.shop?.setShop(shop);
+  }, [inside, shop]);
   const stopTool = useCallback(() => {
     setTool(null);
     engine.current?.stopUsing();
@@ -334,7 +345,8 @@ export default function WorldPortfolio({ onClassic }: { onClassic: () => void })
       )}
 
       {tool && engine.current && inLibrary(tool) && <LibraryTool key={tool} tool={tool} engine={engine.current} picked={picked} onClose={stopTool} />}
-      {tool && engine.current && !inLibrary(tool) && <GymTool key={tool} tool={tool} engine={engine.current} workout={workout} node={node} onNode={pickNode} onReset={() => setWorkout({ reps: 0, last: "" })} onClose={stopTool} />}
+      {tool && engine.current && inShop(tool) && <ShopTool key={tool} tool={tool} engine={engine.current} picked={picked} shop={shop} setShop={setShop} onUse={enter} onClose={stopTool} />}
+      {tool && engine.current && !inLibrary(tool) && !inShop(tool) && <GymTool key={tool} tool={tool} engine={engine.current} workout={workout} node={node} onNode={pickNode} onReset={() => setWorkout({ reps: 0, last: "" })} onClose={stopTool} />}
       <div className={fade ? "w-fade on" : "w-fade"} />
     </div>
   );

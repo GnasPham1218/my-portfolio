@@ -1,15 +1,15 @@
 import * as THREE from "three";
-import { Kit, plank, seeded, solid } from "./kit";
+import { seeded } from "./kit";
 import type { Now } from "./libraryData";
 import type { Block, Circle, Spot } from "./places";
 import { FONT, HALF as S, screen, type Room, type Screen } from "./room";
+import { BIG as VIDEO, createShell, FRAME, wrap, type Palette } from "./shell";
 
 const BASE = import.meta.env.BASE_URL;
-const WINE = "#8f2d55";
-const WINE_DARK = "#7a2549";
-const PURPLE = "#6f4a94";
-const PURPLE_TOP = "#8460a8";
-const CREAM = "#f0dfc2";
+const LOOK: Palette = {
+  side: "#8f2d55", sideDark: "#7a2549", sideTop: "#ab4a72", back: "#f0dfc2", trim: "#6f4a94", trimTop: "#8460a8",
+  floor: ["#ecdcc6", "#d9c8d2"], frame: "#e9d9bd", mat: ["#6b4358", "#c99a5b"], door: "#f4e8d8",
+};
 const SHELF = "#8a5a3c";
 const SHELF_DARK = "#6d452d";
 const WOOD = "#b87b4a";
@@ -41,10 +41,6 @@ const CIRCLES: Circle[] = [
   { x: -6.2, z: -2.75, r: 0.4 },
 ];
 
-/** the video on the big screen, and the two subtitle bars below it */
-const VIDEO = { x: 0.2, y: 3.97, w: 5.2, h: 2.925 };
-const BAR = { w: 5.3, h: 0.46, y: [2.05, 1.48] };
-const FRAME = 0.13;
 const BOARD = { x: -5.1, y: 3.35, step: 0.86, w: 0.78, h: 0.76 };
 
 const SHOTS: Room["shots"] = {
@@ -91,92 +87,13 @@ function row(s: Screen, words: string[], lit: number, y: number, size: number, o
   });
 }
 
-/** Breaks words into lines that fit. */
-function wrap(g: CanvasRenderingContext2D, words: string[], width: number) {
-  const lines: string[][] = [[]];
-  for (const w of words) {
-    const last = lines[lines.length - 1];
-    if (last.length && g.measureText([...last, w].join(" ")).width > width) lines.push([w]);
-    else last.push(w);
-  }
-  return lines;
-}
-
-function pill(w: number, h: number, inset = 0) {
-  const s = new THREE.Shape();
-  const r = h / 2 - inset;
-  const x = w / 2 - h / 2;
-  s.absarc(x, 0, r, -Math.PI / 2, Math.PI / 2, false);
-  s.absarc(-x, 0, r, Math.PI / 2, (Math.PI * 3) / 2, false);
-  return s;
-}
-
 export function createLibrary() {
-  const group = new THREE.Group();
-  const k = new Kit(401);
-  const glow = new Kit(402);
-  const glass = new Kit(403);
+  const shell = createShell(LOOK, 401);
+  const { group, k, left } = shell;
   const rand = seeded(77);
 
-  // ── floor and walls ──
-  k.box(S * 2 + 1.2, 0.7, S * 2 + 1.2, "#aba39a", [0, -0.36, 0], { vary: 0 });
-  for (let i = 0; i < 7; i++)
-    for (let j = 0; j < 7; j++) k.box(2, 0.06, 2, (i + j) % 2 ? "#d9c8d2" : "#ecdcc6", [-S + 1 + i * 2, 0, -S + 1 + j * 2], { vary: 0.01 });
-  const H = 6.2;
-  const wall = (color: string) => {
-    k.box(S * 2, H, 0.3, color, [0, H / 2, -S - 0.15], { vary: 0 });
-    k.box(S * 2, 0.5, 0.1, PURPLE, [0, H - 0.25, -S + 0.04], { vary: 0 });
-    k.box(S * 2 + 0.6, 0.18, 0.5, PURPLE_TOP, [0, H + 0.08, -S - 0.15], { vary: 0 });
-    k.box(S * 2, 0.34, 0.12, PURPLE, [0, 0.19, -S + 0.05], { vary: 0 });
-  };
-  wall(CREAM);
-  for (const x of [-3.2, 3.65]) {
-    k.box(0.5, H, 0.34, WINE, [x, H / 2, -S + 0.14], { vary: 0 });
-    for (const y of [0.24, H - 0.24]) k.box(0.68, 0.5, 0.46, PURPLE, [x, y, -S + 0.18], { vary: 0 });
-  }
-  k.box(0.4, H, 0.3, WINE, [S - 0.15, H / 2, -S + 0.12], { vary: 0 });
-  k.at(0, 0, 0, Math.PI / 2, () => {
-    wall(WINE);
-    k.box(0.4, H, 0.3, WINE_DARK, [-S + 0.15, H / 2, -S + 0.12], { vary: 0 });
-  });
-  // low front walls and the glass door
-  const front = (x0: number, x1: number, turn = 0) =>
-    k.at(0, 0, 0, turn, () => {
-      k.box(x1 - x0, 0.95, 0.36, WINE, [(x0 + x1) / 2, 0.45, S + 0.1], { vary: 0 });
-      k.box(x1 - x0 + 0.1, 0.1, 0.46, "#ab4a72", [(x0 + x1) / 2, 0.95, S + 0.1], { vary: 0 });
-    });
-  front(-S - 0.15, -1.0);
-  front(1.8, S + 0.15);
-  front(-S, S, Math.PI / 2);
-  for (const x of [-0.95, 1.75]) k.box(0.24, 3.3, 0.36, WINE, [x, 1.65, S + 0.1], { vary: 0 });
-  k.box(2.95, 0.26, 0.4, "#ab4a72", [0.4, 3.35, S + 0.1], { vary: 0 });
-  for (const x of [-0.75, 0.4, 1.55]) k.box(0.1, 3.1, 0.12, "#f4e8d8", [x, 1.62, S + 0.1]);
-  k.box(2.4, 0.1, 0.12, "#f4e8d8", [0.4, 0.12, S + 0.1]);
-  for (const x of [0.22, 0.58]) k.box(0.06, 0.7, 0.34, "#8a7f7a", [x, 1.6, S + 0.1]);
-  glass.box(2.4, 3, 0.04, "#f3e6da", [0.4, 1.65, S + 0.1], { vary: 0 });
-  k.box(3.2, 0.3, 1.4, "#aba39a", [0.4, -0.3, S + 1.2]);
-  k.box(2.2, 0.05, 0.9, "#6b4358", [0.4, -0.12, S + 1.15]);
-  k.box(1.9, 0.055, 0.6, "#c99a5b", [0.4, -0.118, S + 1.15]);
-  k.box(1.8, 0.06, 0.5, "#6b4358", [0.4, -0.116, S + 1.15]);
-
-  // ── left wall: two arched windows, shelves, counter ──
-  const arch = (r: number, h: number) => {
-    const s = new THREE.Shape();
-    s.moveTo(-r, 0);
-    s.lineTo(r, 0);
-    s.lineTo(r, h);
-    s.absarc(0, h, r, 0, Math.PI, false);
-    return s;
-  };
-  // on this wall, x runs from the front (-) to the back corner (+)
-  k.at(0, 0, 0, Math.PI / 2, () => glow.at(0, 0, 0, Math.PI / 2, () => {
-    for (const x of [-4.1, 3.6]) {
-      k.add(plank(arch(0.98, 2.1), 0.12), "#e9d9bd", [x, 1.95, -S], { vary: 0 });
-      glow.add(plank(arch(0.84, 2.08), 0.02), "#fff3d2", [x, 2.07, -S + 0.12], { vary: 0 });
-      k.box(0.09, 2.95, 0.07, "#e9d9bd", [x, 3.5, -S + 0.16], { vary: 0 });
-      for (const y of [2.75, 3.45, 4.15]) k.box(1.7, 0.08, 0.07, "#e9d9bd", [x, y, -S + 0.16], { vary: 0 });
-      k.box(2.3, 0.16, 0.5, PURPLE, [x, 1.88, -S + 0.2], { vary: 0 });
-    }
+  // ── left wall: shelves and counter ──
+  left(() => {
     k.box(0.85, 1.1, 0.1, WOOD, [-6.1, 3.0, -S + 0.06]);
     k.box(0.65, 0.9, 0.12, "#f3e8d6", [-6.1, 3.0, -S + 0.07], { vary: 0 });
     // two bookcases
@@ -208,20 +125,13 @@ export function createLibrary() {
     ["#c2553d", "#e9dfd0", "#3f7f78", "#7b4f96"].forEach((c, i) => k.box(0.11, 0.5 - (i % 2) * 0.06, 0.4, c, [-5.6 + i * 0.12, 1.43, -S + 0.75]));
     k.box(0.55, 0.11, 0.42, "#e0a93a", [-4.2, 1.24, -S + 0.95], { rot: [0, 0.3, 0] });
     k.box(0.5, 0.09, 0.38, "#f2cf63", [-4.2, 1.34, -S + 0.95], { rot: [0, 0.1, 0] });
-  }));
+  });
   k.cyl(0.4, 0.3, 0.8, 4, "#94603f", [-6.2, 0.42, -2.75], { rot: [0, Math.PI / 4, 0] });
   k.cyl(0.33, 0.33, 0.02, 4, "#54341f", [-6.2, 0.82, -2.75], { rot: [0, Math.PI / 4, 0] });
-  // plant in the corner
-  k.cyl(0.42, 0.3, 0.7, 9, "#b5643a", [-6.0, 0.38, -6.0]);
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4;
-    const out = 0.3 + (i % 3) * 0.12;
-    k.ball(0.32, i % 2 ? "#5b9a4b" : "#478541", [-6.0 + Math.sin(a) * out, 1.15 + (i % 4) * 0.2, -6.0 + Math.cos(a) * out], { scale: [0.45, 1.3, 0.16], rot: [Math.cos(a) * 0.7, a, 0], vary: 0.1 });
-  }
+  shell.plant(-6.0, -6.0);
 
   // ── rug and bean bags ──
-  const rug: [number, string][] = [[3.0, "#8d6478"], [2.6, "#c9aeb0"], [2.35, "#9a7186"], [1.5, "#d3bab6"], [1.3, "#8d6478"]];
-  rug.forEach(([r, c], i) => k.cyl(r, r, 0.03, 28, c, [-0.4, 0.045 + i * 0.008, -2.5], { vary: 0.08 }));
+  shell.rug(-0.4, -2.5, [[3.0, "#8d6478"], [2.6, "#c9aeb0"], [2.35, "#9a7186"], [1.5, "#d3bab6"], [1.3, "#8d6478"]]);
   const bag = (x: number, z: number, turn: number, color: string, size: number) =>
     k.at(x, 0, z, turn, () => {
       k.ball(0.82 * size, color, [0, 0.42 * size, 0.05], { scale: [1, 0.62, 1], detail: 1, vary: 0.09 });
@@ -232,9 +142,7 @@ export function createLibrary() {
   bag(-0.9, -1.5, Math.PI - 0.15, "#c23b5c", 1);
   bag(1.5, -2.6, Math.PI + 0.35, "#74499a", 1);
 
-  // ── big screen with two subtitle bars, and the board ──
-  k.box(VIDEO.w + 0.24, VIDEO.h + 0.24, 0.1, "#2f2a2c", [VIDEO.x, VIDEO.y, -S + 0.07], { vary: 0 });
-  for (const y of BAR.y) k.add(plank(pill(BAR.w + 0.14, BAR.h + 0.14), 0.08), "#2f2a2c", [VIDEO.x, y, -S + 0.02], { vary: 0 });
+  // ── the board ──
   const boardW = BOARD.step * 3 + 0.2;
   k.box(boardW + 0.24, boardW + 0.24, 0.1, SHELF, [BOARD.x, BOARD.y, -S + 0.06]);
   k.box(boardW, boardW, 0.12, "#c89562", [BOARD.x, BOARD.y, -S + 0.07], { vary: 0 });
@@ -273,11 +181,7 @@ export function createLibrary() {
   k.box(0.42, 0.09, 0.5, "#7b4f96", [3.6, 1.25, 2.65], { rot: [0, 0.3, 0] });
   k.add(new THREE.TorusGeometry(0.19, 0.045, 6, 14, Math.PI * 1.25), "#3b3640", [4.0, 1.25, 4.72], { rot: [Math.PI / 2, 0, 0.4] });
   for (const z of [4.55, 4.9]) k.cyl(0.1, 0.1, 0.09, 9, "#3b3640", [3.9, 1.27, z]);
-  k.cyl(0.17, 0.2, 0.06, 10, "#8f8a94", [3.35, 1.23, 5.2]);
-  k.cyl(0.025, 0.025, 0.65, 5, "#8f8a94", [3.3, 1.52, 5.2], { rot: [0, 0, 0.18] });
-  k.cyl(0.025, 0.025, 0.5, 5, "#8f8a94", [3.44, 1.92, 5.12], { rot: [0.2, 0, -1.1] });
-  k.cyl(0.07, 0.19, 0.24, 9, "#a39eaa", [3.68, 1.95, 5.05], { rot: [0, 0, 0.35] });
-  glow.cyl(0.15, 0.15, 0.02, 9, "#ffe9b0", [3.72, 1.83, 5.05], { rot: [0, 0, 0.35], vary: 0 });
+  shell.deskLamp(3.35, 1.23, 5.2);
   // chair
   k.box(0.85, 0.12, 0.85, "#74506a", [5.2, 0.78, 4.0]);
   k.box(0.1, 0.62, 0.8, "#74506a", [5.6, 1.4, 4.0], { rot: [0, 0, -0.1] });
@@ -286,21 +190,11 @@ export function createLibrary() {
     k.box(0.08, 1.5, 0.08, SHELF_DARK, [5.56, 0.75, 4.0 + z], { rot: [0, 0, -0.06] });
   }
 
-  // ── hanging lamps ──
-  for (const [x, z] of [[-5.1, -6.4], [5.4, -6.4], [-6.4, 5.9]]) {
-    k.box(z < 0 ? 0.14 : 0.7, 0.1, z < 0 ? 0.7 : 0.14, INK, [x - (z < 0 ? 0 : 0.25), 5.85, z - (z < 0 ? 0.25 : 0)]);
-    k.cyl(0.018, 0.018, 0.6, 4, INK, [x, 5.55, z]);
-    glow.cyl(0.13, 0.27, 0.32, 8, "#ffe6ac", [x, 5.12, z], { vary: 0.03 });
-  }
-
-  group.add(k.build(solid()));
-  group.add(glow.build(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), false));
-  group.add(glass.build(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.35, roughness: 0.1 }), false));
+  for (const [x, z] of [[-5.1, -6.4], [5.4, -6.4], [-6.4, 5.9]]) shell.lamp(x, z);
+  shell.finish();
 
   // ── pictures ──
-  const video = screen(VIDEO.w, VIDEO.h, 1040);
-  video.mesh.position.set(VIDEO.x, VIDEO.y, -S + FRAME);
-  group.add(video.mesh);
+  const { big: video, bars } = shell;
   const still = new Image();
   const drawStill = () => {
     video.g.fillStyle = "#1d1424";
@@ -312,19 +206,6 @@ export function createLibrary() {
   still.onload = drawStill;
   still.src = `${BASE}world/ocean.jpg`;
 
-  const bars = BAR.y.map((y) => {
-    const s = screen(BAR.w, BAR.h, 1200);
-    s.mesh.geometry.dispose();
-    // a pill has no picture coordinates of its own, so take them from the position
-    const geo: THREE.BufferGeometry = new THREE.ShapeGeometry(pill(BAR.w, BAR.h), 8);
-    const at = geo.attributes.position;
-    const uv = geo.attributes.uv;
-    for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / BAR.w + 0.5, at.getY(i) / BAR.h + 0.5);
-    s.mesh.geometry = geo;
-    s.mesh.position.set(VIDEO.x, y, -S + FRAME);
-    group.add(s.mesh);
-    return s;
-  });
   let barKey = "";
   const setBar = (i: number, words: string[], lit: number, on: string) => {
     const s = bars[i];

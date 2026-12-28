@@ -8,6 +8,7 @@ import type { Plate } from "./gymData";
 import { createKeys } from "./keys";
 import { atDoor, ISLAND_RADIUS, PLACES, type Block, type Circle, type Place, type PlaceId, type SpotId } from "./places";
 import type { Room, UseId } from "./room";
+import { createShop } from "./shop";
 import { createTown } from "./town";
 import { Workout, type Exercise } from "./workout";
 
@@ -23,7 +24,7 @@ export interface EngineEvents {
 }
 
 /** the buildings with something inside */
-export type RoomId = "maifit" | "mesub";
+export type RoomId = "maifit" | "mesub" | "organic";
 
 const TOWN_BLOCKS: Block[] = PLACES;
 const ROOM = 6.55; // how far the dog can walk from the middle of a room
@@ -63,6 +64,7 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
   // rooms are built the first time someone goes in
   let gym: ReturnType<typeof createGym> | null = null;
   let library: ReturnType<typeof createLibrary> | null = null;
+  let shop: ReturnType<typeof createShop> | null = null;
   const dog = createDog();
   scene.add(dog.root);
 
@@ -547,7 +549,8 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     enterRoom(id: RoomId) {
       if (id === "maifit" && !gym) scene.add((gym = createGym()).group);
       if (id === "mesub" && !library) scene.add((library = createLibrary()).group);
-      setRoom(id === "maifit" ? gym : library);
+      if (id === "organic" && !shop) scene.add((shop = createShop()).group);
+      setRoom({ maifit: gym, mesub: library, organic: shop }[id]);
       mode = "walk";
       focus = null;
       pos.set(0.4, 0, 4.9);
@@ -607,6 +610,9 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     /** what the screens of the library show; null outside of it */
     get library() {
       return library;
+    },
+    get shop() {
+      return shop;
     },
     /** Where the big screen of the library is on the page, in pixels from the canvas corner. */
     screenBox() {
