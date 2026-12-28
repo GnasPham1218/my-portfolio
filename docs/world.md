@@ -14,7 +14,7 @@ Portfolio là một khu phố nhỏ low-poly trên đảo bay. Người xem đi�
 | `mesub` | Thư viện | meSub | **đã làm** |
 | `contact` | Bưu điện | Contact | **đã làm** |
 
-Bản vũ trụ (`src/space`) và bản 2D (`src/Portfolio.tsx`) phải được giữ nguyên. Bản mặc định chọn bằng `DEFAULT_3D` trong `src/App.tsx`, hiện là `"space"`. Xem khu phố: `npm run dev`, mở `/?view=world`.
+Bản vũ trụ (`src/space`) và bản 2D (`src/Portfolio.tsx`) phải được giữ nguyên. Bản mặc định chọn bằng `DEFAULT_3D` trong `src/App.tsx`, hiện là `"world"`: vào trang là thấy khu phố. Xem bản vũ trụ ở `/?view=space`, bản 2D ở `/?view=classic`.
 
 Ảnh mẫu nằm trong `docs/world-ref/`: `town.jpg`, `dog.jpg`, `gym.jpg`, `bot.jpg`, `mesub.jpg`, `organic.jpg`, `home.jpg`, `contact.jpg`. Model dựng bằng code theo các ảnh này, không dùng file `.glb`.
 
@@ -85,7 +85,7 @@ Logo game trong `public/world/games/` gồm 4 icon do Gnas gửi (Roblox, Arena 
 ## Việc tiếp theo
 
 1. Thử trên laptop và điện thoại thật. Đến giờ mới chỉ chạy trên máy ảo không có card đồ họa, và Unikey mới chỉ được giả lập.
-2. Khi ưng thì đổi `DEFAULT_3D` sang `"world"`.
+2. Đã đổi `DEFAULT_3D` sang `"world"` (28/12/2026).
 
 Thêm một phòng: viết hàm trả về `Room` (xem `library.ts`), thêm `id` vào `RoomId` và `enterRoom` trong `engine.ts`, rồi thêm bảng điều khiển React.
 
