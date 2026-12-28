@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ARCH, EMAIL, EXT_NODES, FACTS, GITHUB_URL, LINKEDIN_URL, MAIFIT_PERIOD, MAIFIT_POINTS, MAIFIT_REPO, MAIFIT_SUMMARY, MAIFIT_TAGS, MAIFIT_URL, MAIN_NODES, MESUB_PERIOD, MESUB_POINTS, MESUB_SUMMARY, MESUB_TAGS, MESUB_URL, METRICS, ORGANIC_LINKS, ORGANIC_PERIOD, ORGANIC_POINTS, ORGANIC_SUMMARY, ORGANIC_TAGS, RESUME_URL, SECTIONS, SKILL_GROUPS, type NodeId } from "./data";
+import { ARCH, EMAIL, EXT_NODES, FACTS, GITHUB_URL, LINKEDIN_URL, MAIFIT_PERIOD, MAIFIT_POINTS, MAIFIT_REPO, MAIFIT_SUMMARY, MAIFIT_TAGS, MAIN_NODES, MESUB_PERIOD, MESUB_POINTS, MESUB_SUMMARY, MESUB_TAGS, MESUB_URL, METRICS, ORGANIC_LINKS, ORGANIC_PERIOD, ORGANIC_POINTS, ORGANIC_SUMMARY, ORGANIC_TAGS, RESUME_URL, SECTIONS, SKILL_GROUPS, type NodeId } from "./data";
 
 // ─── Hooks ────────────────────────────────────────────────────────────────────
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -312,7 +312,7 @@ export default function Portfolio({ onSpace }: { onSpace?: () => void }) {
       { label: "Go to Projects", group: "Navigate", run: go("projects") },
       { label: "Go to About", group: "Navigate", run: go("about") },
       { label: "Go to Contact", group: "Navigate", run: go("contact") },
-      { label: "Open MAIFit live app", group: "Links", run: open(MAIFIT_URL) },
+      { label: "Open MAIFit on GitHub", group: "Links", run: open(MAIFIT_REPO) },
       { label: "Download résumé (PDF)", group: "Links", run: open(RESUME_URL) },
       { label: "Open GitHub profile", group: "Links", run: open(GITHUB_URL) },
       { label: "Copy email address", group: "Actions", run: copyEmail },
@@ -367,7 +367,7 @@ export default function Portfolio({ onSpace }: { onSpace?: () => void }) {
               &gt; Java Backend Developer<span className="caret" aria-hidden="true" />
             </p>
             <p className="hero-lead">
-              I build Spring Boot APIs on PostgreSQL and ship them to production. My latest: MAIFit, an AI fitness app I built and run on my own.
+              I build Spring Boot APIs on PostgreSQL and take them all the way to deployment. My main project: MAIFit, an AI fitness app I built and deployed on my own.
             </p>
             <div className="hero-ctas">
               <a className="btn primary" href={RESUME_URL} target="_blank" rel="noopener noreferrer">View résumé</a>
@@ -390,17 +390,14 @@ export default function Portfolio({ onSpace }: { onSpace?: () => void }) {
             </div>
           </div>
 
-          <a href={MAIFIT_URL} target="_blank" rel="noopener noreferrer" className="tile rise live-tile" style={{ animationDelay: "220ms" }}>
+          <a href={MAIFIT_REPO} target="_blank" rel="noopener noreferrer" className="tile rise live-tile" style={{ animationDelay: "220ms" }}>
             <div className="live-top">
               <img src={`${import.meta.env.BASE_URL}maifit-logo.svg`} alt="MAIFit logo" width="44" height="44" />
-              <span className="status mute">
-                <span className="dot ping-green" />
-                Live
-              </span>
+              <span className="status mute">Code &amp; demo</span>
             </div>
             <div>
               <p className="live-name">MAIFit</p>
-              <p className="live-url">maifit.gnaspham1218.dev ↗</p>
+              <p className="live-url">View on GitHub ↗</p>
             </div>
           </a>
 
@@ -423,7 +420,7 @@ export default function Portfolio({ onSpace }: { onSpace?: () => void }) {
               actually use: software that solves someone else's real problem.
             </p>
             <p className="mute">
-              I built and run MAIFit on my own, from database design to CI/CD, payments and security, and I can work across the stack with React
+              I built and deployed MAIFit on my own, from database design to CI/CD, payments and security, and I can work across the stack with React
               and TypeScript.
             </p>
           </div>
@@ -460,7 +457,7 @@ export default function Portfolio({ onSpace }: { onSpace?: () => void }) {
             <div className="maifit-info">
               <div className="badges">
                 <span className="badge solid">Featured</span>
-                <span className="badge soft">In progress · {MAIFIT_PERIOD}</span>
+                <span className="badge soft">{MAIFIT_PERIOD}</span>
               </div>
               <div className="maifit-title">
                 <img src={`${import.meta.env.BASE_URL}maifit-logo.svg`} alt="MAIFit logo" width="64" height="64" />
@@ -480,8 +477,7 @@ export default function Portfolio({ onSpace }: { onSpace?: () => void }) {
                 {MAIFIT_TAGS.map((t) => <li key={t}>{t}</li>)}
               </ul>
               <div className="actions">
-                <a className="btn primary sm" href={MAIFIT_URL} target="_blank" rel="noopener noreferrer">Open live app</a>
-                <a className="btn ghost sm" href={MAIFIT_REPO} target="_blank" rel="noopener noreferrer">GitHub repo</a>
+                <a className="btn primary sm" href={MAIFIT_REPO} target="_blank" rel="noopener noreferrer">Code &amp; demo on GitHub</a>
               </div>
             </div>
 

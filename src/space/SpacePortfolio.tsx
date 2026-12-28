@@ -11,7 +11,6 @@ import {
   MAIFIT_REPO,
   MAIFIT_SUMMARY,
   MAIFIT_TAGS,
-  MAIFIT_URL,
   MAIN_NODES,
   MESUB_PERIOD,
   MESUB_POINTS,
@@ -242,7 +241,7 @@ export default function SpacePortfolio({ onClassic }: { onClassic: () => void })
               <TypedRole reduced={reduced} />
             </p>
             <p className="space-lead">
-              I build Spring Boot APIs on PostgreSQL and ship them to production. Welcome to my little solar system: every planet is a part of
+              I build Spring Boot APIs on PostgreSQL and take them all the way to deployment. Welcome to my little solar system: every planet is a part of
               my work.
             </p>
             <div className="space-ctas">
@@ -272,7 +271,7 @@ export default function SpacePortfolio({ onClassic }: { onClassic: () => void })
               actually use: software that solves someone else's real problem.
             </p>
             <p className="mute">
-              I built and run MAIFit on my own, from database design to CI/CD, payments and security, and I can work across the stack with React
+              I built and deployed MAIFit on my own, from database design to CI/CD, payments and security, and I can work across the stack with React
               and TypeScript.
             </p>
             <div className="facts">
@@ -327,7 +326,7 @@ export default function SpacePortfolio({ onClassic }: { onClassic: () => void })
                 <h2>
                   M<span className="accent">AI</span>Fit
                 </h2>
-                <p className="mute small">Live in production · in progress, {MAIFIT_PERIOD} · solo backend, frontend &amp; DevOps</p>
+                <p className="mute small">{MAIFIT_PERIOD} · solo backend, frontend &amp; DevOps</p>
               </div>
             </div>
             <p>{MAIFIT_SUMMARY}</p>
@@ -374,11 +373,8 @@ export default function SpacePortfolio({ onClassic }: { onClassic: () => void })
               ))}
             </div>
             <div className="actions">
-              <a className="space-btn primary" href={MAIFIT_URL} target="_blank" rel="noopener noreferrer">
-                Open live app ↗
-              </a>
-              <a className="space-btn" href={MAIFIT_REPO} target="_blank" rel="noopener noreferrer">
-                GitHub repo
+              <a className="space-btn primary" href={MAIFIT_REPO} target="_blank" rel="noopener noreferrer">
+                Code &amp; demo on GitHub ↗
               </a>
             </div>
           </div>

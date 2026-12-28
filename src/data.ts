@@ -2,7 +2,6 @@
 
 export const EMAIL = "gnasai1218@gmail.com";
 export const RESUME_URL = `${import.meta.env.BASE_URL}CV_-_Pham_Thanh_Phuoc_Sang.pdf`;
-export const MAIFIT_URL = "https://maifit.gnaspham1218.dev";
 export const MAIFIT_REPO = "https://github.com/GnasPham1218/maifit";
 export const GITHUB_URL = "https://github.com/GnasPham1218";
 export const LINKEDIN_URL = "https://www.linkedin.com/in/gnasai1218";
@@ -67,8 +66,8 @@ export const SKILL_GROUPS: { name: string; items: { name: string; icon: string }
 ];
 
 // Project content mirrors the latest CV (public/CV_-_Pham_Thanh_Phuoc_Sang.pdf) — update both together.
-export const MAIFIT_PERIOD = "10/2026 – now";
-export const MAIFIT_SUMMARY = "A production AI fitness web app I built and deployed solo.";
+export const MAIFIT_PERIOD = "10/2026 – 12/2026";
+export const MAIFIT_SUMMARY = "An AI fitness web app I built and deployed to a VPS on my own.";
 export const MAIFIT_POINTS = [
   "Log meals from a photo, count reps with the camera and ask a nutrition chatbot that cites its sources.",
   "Calories are computed in code from 300+ USDA foods, not by the LLM, so every number traces to a FoodData Central ID.",
