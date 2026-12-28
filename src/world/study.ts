@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { FACTS, SKILL_GROUPS } from "../data";
+import { PULL_UP } from "./dog";
 import { Kit, seeded, solid } from "./kit";
 import type { Block, Circle, Spot } from "./places";
 import { HALF as S, screen, type Room } from "./room";
@@ -15,16 +16,20 @@ const WOOD_DARK = "#9a6a40";
 const NAVY = "#34507d";
 
 export type Hobby = "games" | "music" | "workout";
-export type Move = "squat" | "pushup";
-export const GAMES = [
-  { name: "Roblox", logo: "roblox.png" },
-  { name: "Arena of Valor", logo: "aov.png" },
-  { name: "League of Legends", logo: "lol.png" },
-  { name: "Teamfight Tactics", logo: "tft.png" },
-  { name: "Valorant", logo: "valorant.png" },
+export type Move = "squat" | "pushup" | "pullup" | "situp";
+/** `named`: the logo already spells the name, so no caption is needed */
+export const GAMES: { name: string; logo: string; named?: boolean }[] = [
+  { name: "Roblox", logo: "roblox.webp" },
+  { name: "Arena of Valor", logo: "aov.webp" },
+  { name: "League of Legends", logo: "lol.webp" },
+  { name: "Teamfight Tactics", logo: "tft.webp" },
+  { name: "Valorant", logo: "valorant.png", named: true },
 ];
 export const logoUrl = (file: string) => `${import.meta.env.BASE_URL}world/games/${file}`;
 
+/** the pull-up bar runs along z, with room behind it for the backpack */
+const BAR_X = 5.55;
+const BAR_Y = PULL_UP.bar + 0.06;
 /** the wall shelf with one cube per skill group; x runs from the door to the back */
 const SHELF = { x: -0.25, y: 3.75, cell: 1.0 };
 const CUBES = ["#c9525a", "#e0b04a", "#4a78b5", "#d9744f", "#4f9a6a"];
@@ -38,7 +43,7 @@ const SPOTS: Spot[] = [
 ];
 const BLOCKS: Block[] = [
   { id: "about", x: 0.3, z: -0.7, turn: 0, hw: 1.8, hd: 0.8, h: 2.2 },
-  { id: "skills", x: -6.45, z: 0.25, turn: 0, hw: 0.5, hd: 2.5, h: 2.1 },
+  { id: "skills", x: -6.45, z: 0.25, turn: 0, hw: 0.5, hd: 2.5, h: 4.4 },
   { id: null, x: -6.2, z: 5.1, turn: 0, hw: 0.65, hd: 1.7, h: 1.1 },
   { id: null, x: 5.5, z: -4.9, turn: 0, hw: 1.2, hd: 2.0, h: 1.3 },
 ];
@@ -46,14 +51,21 @@ const CIRCLES: Circle[] = [
   { x: 0.3, z: 0.95, r: 0.5 },
   { x: -6.0, z: -6.0, r: 0.5 },
   { x: 5.3, z: -1.7, r: 0.5 },
-  { x: 6.2, z: 1.2, r: 0.15 },
-  { x: 6.2, z: 3.8, r: 0.15 },
+  { x: BAR_X, z: 1.2, r: 0.15 },
+  { x: BAR_X, z: 3.8, r: 0.15 },
 ];
 /** the hobby corner has three views, one per tab */
 const VIEWS: Record<Hobby, { shot: NonNullable<Room["shots"]["hobby"]>; stand: NonNullable<Room["stands"]["hobby"]> }> = {
   games: { shot: { pos: [0.9, 4.5, 3.4], look: [0.2, 3.5, -S], side: 2.9, back: 0.75, drop: 0.3 }, stand: { x: -2.4, z: -2.6, heading: 2.6 } },
   music: { shot: { pos: [-2.7, 2.9, 5.0], look: [-6.3, 1.45, 5.0], side: 1.0 }, stand: { x: -5.3, z: 2.6, heading: -0.3 } },
   workout: { shot: { pos: [-1.6, 2.7, 4.4], look: [4.9, 1.35, 2.9], side: 1.8, drop: 0.32 }, stand: { x: 4.0, z: 3.0, heading: -0.75 } },
+};
+/** the moves that do not fit the workout view */
+const MOVES: Partial<Record<Move, Partial<(typeof VIEWS)["workout"]>>> = {
+  // a push-up goes along the mat, so the dog lies across the view
+  pushup: { stand: { x: 4.0, z: 4.2, heading: Math.PI } },
+  situp: { stand: { x: 4.0, z: 3.5, heading: 0 } },
+  pullup: { shot: { pos: [-1.1, 2.7, 4.3], look: [5.5, 3.15, 2.5], side: 1.8, drop: 0.32 }, stand: { x: BAR_X, z: 2.5, heading: -Math.PI / 2 } },
 };
 
 export function createStudy() {
@@ -232,13 +244,13 @@ export function createStudy() {
   k.box(1.5, 0.05, 3.3, "#4a78b5", [4.0, 0.07, 3.3]);
   k.box(1.3, 0.052, 3.1, "#5b8bc9", [4.0, 0.072, 3.3]);
   for (const z of [1.2, 3.8]) {
-    k.box(0.12, 3.2, 0.12, "#3b3f49", [6.2, 1.62, z]);
-    k.box(1.3, 0.1, 0.14, "#3b3f49", [6.2, 0.08, z]);
-    for (const s of [-1, 1]) k.box(0.07, 0.8, 0.07, "#3b3f49", [6.2 + s * 0.28, 0.4, z], { rot: [0, 0, s * 0.7] });
+    k.box(0.12, 3.2, 0.12, "#3b3f49", [BAR_X, 1.62, z]);
+    k.box(1.3, 0.1, 0.14, "#3b3f49", [BAR_X, 0.08, z]);
+    for (const s of [-1, 1]) k.box(0.07, 0.8, 0.07, "#3b3f49", [BAR_X + s * 0.28, 0.4, z], { rot: [0, 0, s * 0.7] });
   }
-  k.cyl(0.045, 0.045, 2.7, 8, "#c9ced4", [6.2, 3.15, 2.5], { rot: [Math.PI / 2, 0, 0] });
-  for (const z of [2.05, 2.95]) k.cyl(0.062, 0.062, 0.4, 8, "#2b2e36", [6.2, 3.15, z], { rot: [Math.PI / 2, 0, 0] });
-  targets.push(target("hobby", [3.2, 0, 1.6], [4.8, 0.3, 5.0], "workout"), target("hobby", [5.9, 0, 1.0], [6.5, 3.4, 4.0], "workout"));
+  k.cyl(0.045, 0.045, 2.7, 8, "#c9ced4", [BAR_X, BAR_Y, 2.5], { rot: [Math.PI / 2, 0, 0] });
+  for (const z of [2.5 - PULL_UP.grip, 2.5 + PULL_UP.grip]) k.cyl(0.062, 0.062, 0.4, 8, "#2b2e36", [BAR_X, BAR_Y, z], { rot: [Math.PI / 2, 0, 0] });
+  targets.push(target("hobby", [3.2, 0, 1.6], [4.8, 0.3, 5.0], "workout"), target("hobby", [BAR_X - 0.3, 0, 1.0], [BAR_X + 0.3, 3.4, 4.0], "workout"));
   targets.push(target("hobby", [BIG.x - BIG.w / 2, BIG.y - BIG.h / 2, -S], [BIG.x + BIG.w / 2, BIG.y + BIG.h / 2, -S + 0.2], "games"));
   shell.finish();
 
@@ -311,7 +323,7 @@ export function createStudy() {
     if (inUse && view === "games") {
       clear(big, "#1f2a40");
       write(big, "Games I play", W / 2, 62, { size: 52, color: "#ffffff", weight: 800 });
-      GAMES.forEach((_, i) => {
+      GAMES.forEach(({ named }, i) => {
         const w = 306;
         const x = i < 3 ? 40 + i * (w + 21) : 203 + (i - 3) * (w + 21);
         const y = i < 3 ? 120 : 348;
@@ -322,7 +334,15 @@ export function createStudy() {
         const img = logos[i];
         if (!img.complete || !img.naturalWidth) return;
         const f = Math.min((w - 50) / img.naturalWidth, 160 / img.naturalHeight);
-        g.drawImage(img, x + (w - img.naturalWidth * f) / 2, y + (205 - img.naturalHeight * f) / 2, img.naturalWidth * f, img.naturalHeight * f);
+        const box = [x + (w - img.naturalWidth * f) / 2, y + (205 - img.naturalHeight * f) / 2, img.naturalWidth * f, img.naturalHeight * f] as const;
+        g.save();
+        if (!named) {
+          g.beginPath();
+          g.roundRect(...box, 28);
+          g.clip();
+        }
+        g.drawImage(img, ...box);
+        g.restore();
       });
     } else {
       clear(big, "#f5f8fc");
@@ -355,9 +375,9 @@ export function createStudy() {
     view = v;
     move = m;
     since = 0;
-    shots.hobby = VIEWS[v].shot;
-    // a push-up goes along the mat, so the dog lies across the view
-    stands.hobby = v === "workout" && m === "pushup" ? { x: 4.0, z: 4.2, heading: Math.PI } : VIEWS[v].stand;
+    const { shot, stand } = { ...VIEWS[v], ...(v === "workout" && MOVES[m]) };
+    shots.hobby = shot;
+    stands.hobby = stand;
   };
 
   const room: Room = {

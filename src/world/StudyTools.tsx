@@ -100,7 +100,7 @@ function Hobbies({ engine, picked, lofi, setLofi, onGym }: Music & { engine: Eng
       {tab === "games" && (
         <>
           <p>I play a lot of games. Here are some of them.</p>
-          <ul className="w-games">{GAMES.map((g) => <li key={g.name}><img src={logoUrl(g.logo)} alt="" /><span>{g.name}</span></li>)}</ul>
+          <ul className="w-games">{GAMES.map((g) => g.named ? <li key={g.name} className="named"><img src={logoUrl(g.logo)} alt={g.name} /></li> : <li key={g.name}><img src={logoUrl(g.logo)} alt="" /><span>{g.name}</span></li>)}</ul>
           <p className="w-meta">Logos belong to their owners.</p>
         </>
       )}
@@ -118,10 +118,12 @@ function Hobbies({ engine, picked, lofi, setLofi, onGym }: Music & { engine: Eng
       )}
       {tab === "workout" && (
         <>
-          <p>Mostly bodyweight: push-ups, squats, pull-ups and sit-ups. My dog can show you two of them.</p>
+          <p>Mostly bodyweight: push-ups, squats, pull-ups and sit-ups. My dog can show you all four.</p>
           <div className="w-tabs">
             <button type="button" aria-pressed={move === "squat"} onClick={() => setMove("squat")}>Squat</button>
             <button type="button" aria-pressed={move === "pushup"} onClick={() => setMove("pushup")}>Push-up</button>
+            <button type="button" aria-pressed={move === "pullup"} onClick={() => setMove("pullup")}>Pull-up</button>
+            <button type="button" aria-pressed={move === "situp"} onClick={() => setMove("situp")}>Sit-up</button>
           </div>
           <div className="w-actions"><button type="button" className="w-btn main" onClick={onGym}>Count reps in the MAIFit gym</button></div>
         </>

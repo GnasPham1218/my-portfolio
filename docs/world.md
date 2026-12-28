@@ -25,7 +25,7 @@ Bản vũ trụ (`src/space`) và bản 2D (`src/Portfolio.tsx`) phải được
 | `places.ts` | Vị trí, hướng cửa, kích thước 5 nhà; kiểu dùng chung cho vật cản và chỗ tương tác |
 | `kit.ts` | `Kit` gom nhiều khối nhỏ thành một mesh có màu theo từng mặt; `loft`, `ringY`, `plank` để tạo hình |
 | `town.ts` | Đảo, 5 nhà, đường, sông, cây, biển hiệu, màn hình phụ đề ngoài trời |
-| `dog.ts` | Chú chó: có gối, khuỷu tay; đi, nhảy, vẫy tay, squat, hít đất (`pose`) |
+| `dog.ts` | Chú chó: có gối, khuỷu tay; đi, nhảy, vẫy tay, squat, hít đất, kéo xà, gập bụng (`pose`) |
 | `bot.ts` | MBotFit: mặt là canvas, các kiểu `happy`, `think`, `talk`, `cheer` |
 | `room.ts` | Kiểu `Room` chung cho mọi phòng: vật cản, chỗ tương tác, góc máy (`Shot`), màn hình canvas (`screen`) |
 | `shell.ts` | Khung chung của 4 phòng meSub, Organic, home, contact: sàn, tường trái và sau, màn hình lớn, đèn, cây; mỗi phòng chỉ đổi bảng màu và đồ đạc |
@@ -75,7 +75,7 @@ Bản vũ trụ (`src/space`) và bản 2D (`src/Portfolio.tsx`) phải được
 - **Tường bằng cấp:** HUIT, TOEIC.
 - **Sở thích:** game, nhạc, tập bodyweight. "Bình Yên" phát bằng trình phát YouTube chính thức (kênh Vũ Official), chỉ tải khi bấm. Nhạc chỉ kêu khi người xem bấm.
 
-Logo game trong `public/world/games/` lấy từ Wikimedia Commons (`Roblox Logo 2022.svg`, `League of Legends 2019 vector.svg`, `Teamfight Tactics logo.svg`, `Valorant logo - pink color version.svg`) và Wikipedia tiếng Anh (`Arena of Valor Logo 2021.png`, ghi là "fair use"). Đây là nhãn hiệu của các hãng game.
+Logo game trong `public/world/games/` gồm 4 icon do Gnas gửi (Roblox, Arena of Valor, League of Legends, Teamfight Tactics) và logo Valorant từ Wikimedia Commons (`Valorant logo - pink color version.svg`). Logo Valorant đã có tên nên không ghi chữ bên dưới. Đây là nhãn hiệu của các hãng game.
 
 ## Bưu điện đang có
 
@@ -103,6 +103,6 @@ Thêm một phòng: viết hàm trả về `Room` (xem `library.ts`), thêm `id`
 - Chú chó cao khoảng 2 đơn vị, nhìn về +z, chân ở y = 0.
 - Class CSS trong `world.css` có tiền tố `w-` hoặc `at-`. Đừng dùng tên trần như `organic`, `contact`: chúng trùng với `index.css`.
 - Trong phòng, camera xoay đủ 360 độ quanh chú chó và dừng lại trước tường, trần, đồ cao (`circles` có `h`). Góc máy của `Shot` được phép đứng ngoài phòng.
-- Phụ đề của màn chiếu là chữ HTML đặt lên hai thanh dưới video, và canvas không trong suốt: trên máy của Sang, vùng canvas dưới video từng bị mất hình.
+- Phụ đề của màn chiếu là chữ HTML đặt lên hai thanh dưới video, và canvas không trong suốt. Trên máy của Sang, trình duyệt bỏ không vẽ phần canvas ngay dưới video, nên nền trang lộ ra thành mảng nhạt. `engine.backdrop()` đặt một ảnh chụp cùng góc nhìn ở phía sau canvas để chỗ bị bỏ vẫn hiện đúng bức tường.
 - Unikey nuốt phím thật và gửi ký tự khác không có `code` (`w` thành `ư`). Logic đoán lại phím nằm trong `keys.ts`.
 - Thêm `#debug` vào địa chỉ để dùng `window.__world` trong console (`stats()`, `open(id)`, `enterRoom(id)`, `use(id)`).

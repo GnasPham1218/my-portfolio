@@ -14,13 +14,16 @@ const GREY_DARK = "#7b7775";
 const NAVY = "#2f4061";
 const NAVY_DARK = "#263652";
 
+/** The pull-up bar hangs this high above the feet of the standing dog, with the hands `grip` from the middle. */
+export const PULL_UP = { bar: 3.09, grip: 0.45 };
+
 export interface DogState {
   /** ground speed, units per second */
   speed: number;
   grounded: boolean;
   wave: number;
-  /** an exercise instead of walking; k goes from 0 (start position) to 1 (lowest point) */
-  pose?: { kind: "squat" | "pushup"; k: number };
+  /** an exercise instead of walking; k goes from 0 (start position) to 1 (lowest point, chin over the bar, or sitting up) */
+  pose?: { kind: "squat" | "pushup" | "pullup" | "situp"; k: number };
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -257,15 +260,20 @@ export function createDog() {
     for (const s of [-1, 1]) {
       k.add(tube([skin(1.15, s * 0.42, 0.025), skin(1.09, s * 0.36, 0.02), skin(1.0, s * 0.31, 0.016)], [0.011, 0.011, 0.011], [0.011, 0.011, 0.011], 5), "#f1c695", [0, 0, 0]);
       k.add(tube([skin(1.0, s * 0.31, 0.016), skin(0.965, s * 0.3, 0.016)], [0.015, 0.015], [0.015, 0.015], 5), "#d8a56c", [0, 0, 0]);
+    }
+  });
+
+  // ── backpack, on its own because it comes off for sit-ups ──
+  const pack = limb(torso, 0, 0, 0, 5, (k) => {
+    for (const s of [-1, 1]) {
       // straps: from the pack, over the shoulder and down the front
       const strap = [skin(1.2, s * 2.3, 0.05), skin(1.235, s * 1.6, 0.055), skin(1.19, s * 1.05, 0.045), skin(1.08, s * 0.98, 0.022), skin(0.95, s * 1.08, 0.016), skin(0.83, s * 1.35, 0.016), skin(0.8, s * 1.9, 0.02)];
       k.add(tube(strap, strap.map(() => 0.044), strap.map(() => 0.013), 4, V(s * 0.75, 0.1, -0.65)), NAVY, [0, 0, 0], { vary: 0.05 });
     }
-    // backpack
-    const pack = (z: number, w: number, lo: number, hi: number) =>
+    const ring = (z: number, w: number, lo: number, hi: number) =>
       [[-w, lo + 0.05], [-w + 0.05, lo], [w - 0.05, lo], [w, lo + 0.05], [w * 0.97, hi - 0.09], [w * 0.62, hi], [-w * 0.62, hi], [-w * 0.97, hi - 0.09]].map(([x, y]) => V(x, h(y), z));
-    k.add(loft([pack(-0.37, 0.175, 0.79, 1.13), pack(-0.34, 0.205, 0.765, 1.165), pack(-0.17, 0.205, 0.765, 1.165)]), NAVY, [0, 0, 0], { vary: 0.06 });
-    k.add(loft([pack(-0.435, 0.12, 0.805, 0.96), pack(-0.415, 0.145, 0.79, 0.975), pack(-0.35, 0.145, 0.79, 0.975)]), "#374a6e", [0, 0, 0], { vary: 0.06 });
+    k.add(loft([ring(-0.37, 0.175, 0.79, 1.13), ring(-0.34, 0.205, 0.765, 1.165), ring(-0.17, 0.205, 0.765, 1.165)]), NAVY, [0, 0, 0], { vary: 0.06 });
+    k.add(loft([ring(-0.435, 0.12, 0.805, 0.96), ring(-0.415, 0.145, 0.79, 0.975), ring(-0.35, 0.145, 0.79, 0.975)]), "#374a6e", [0, 0, 0], { vary: 0.06 });
     k.box(0.3, 0.022, 0.03, NAVY_DARK, [0, h(0.985), -0.395]);
     k.box(0.27, 0.014, 0.02, NAVY_DARK, [0, h(0.925), -0.43]);
     k.box(0.018, 0.05, 0.014, "#c9d0d8", [0.1, h(0.9), -0.442]);
@@ -310,6 +318,24 @@ export function createDog() {
     return { shoulder, elbow };
   };
   const arms = [arm(1), arm(-1)];
+
+  /** Bends one arm so that the hand holds a point, given from the shoulder. An arm that is too short stretches a little. */
+  const hold = (i: number, to: THREE.Vector3, elbowZ = -0.2) => {
+    const FIST = 0.35;
+    const { shoulder, elbow } = arms[i];
+    const dist = to.length();
+    const reach = Math.min(dist, UPPER + FIST);
+    const along = to.clone().normalize();
+    const out = V(i ? -0.7 : 0.7, -1, elbowZ);
+    out.addScaledVector(along, -out.dot(along)).normalize();
+    const cos = (a: number, b: number, c: number) => Math.acos(THREE.MathUtils.clamp((a * a + b * b - c * c) / (2 * a * b), -1, 1));
+    const a = cos(UPPER, reach, FIST);
+    const y = along.clone().multiplyScalar(-Math.cos(a)).addScaledVector(out, -Math.sin(a));
+    const z = along.clone().multiplyScalar(Math.sin(a)).addScaledVector(out, -Math.cos(a));
+    shoulder.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z));
+    shoulder.scale.y = dist / reach;
+    elbow.rotation.set(cos(UPPER, FIST, reach) - Math.PI, 0, 0);
+  };
 
   const LEG = 0.6;
   const KNEE = 0.35;
@@ -360,6 +386,13 @@ export function createDog() {
     const air = s.grounded ? 0 : 1;
     body.rotation.x = 0;
     body.position.set(0, 0, 0);
+    for (const a of arms) a.shoulder.scale.y = 1;
+    const off = s.pose?.kind === "situp";
+    if (off !== (pack.parent === root)) {
+      (off ? root : torso).add(pack);
+      pack.position.set(off ? 1.05 : 0, off ? -0.145 : 0, off ? -0.3 : 0);
+      pack.rotation.y = off ? 1.2 : 0;
+    }
     if (s.pose?.kind === "pushup") {
       // the body turns around the toes; the arms are solved so the hands stay on the floor
       const reach = 0.62 - s.pose.k * 0.32;
@@ -380,6 +413,32 @@ export function createDog() {
         l.hip.rotation.set(0, 0, 0);
         l.knee.rotation.set(0, 0, 0);
         l.ankle.rotation.set(-0.25, 0, 0);
+      }
+    } else if (s.pose?.kind === "pullup") {
+      const k = s.pose.k;
+      // where the bar is, seen from the dog: it passes in front of the muzzle on the way up
+      const y = 1.88 - 0.68 * k;
+      const z = 0.2 + 0.32 * Math.sin(Math.PI * k) + 0.14 * k;
+      body.position.set(0, PULL_UP.bar - y, -z);
+      torso.rotation.set(0, 0, 0);
+      head.rotation.set(-0.3 + 0.12 * k, 0, 0);
+      arms.forEach((_, i) => hold(i, V((i ? -1 : 1) * (PULL_UP.grip - 0.185), y - 1.165, z)));
+      legs.forEach((l, i) => {
+        l.hip.rotation.set(-0.12 - 0.25 * k, 0, 0);
+        l.knee.rotation.set(0.75 + 0.35 * k + i * 0.18, 0, 0);
+        l.ankle.rotation.set(0.35, 0, 0);
+      });
+    } else if (s.pose?.kind === "situp") {
+      // on the back with bent knees and crossed arms; only the upper body moves
+      const k = s.pose.k;
+      body.position.set(0, 0.26 - HIP, 0);
+      torso.rotation.set(-1.42 + 1.6 * k, 0, 0);
+      head.rotation.set(0.22 - 0.2 * k, 0, 0);
+      arms.forEach((_, i) => hold(i, V(i ? 0.2 : -0.2, i ? -0.08 : -0.17, 0.29), 0.5));
+      for (const l of legs) {
+        l.hip.rotation.set(-1.92, 0, 0);
+        l.knee.rotation.set(1.45, 0, 0);
+        l.ankle.rotation.set(0.47, 0, 0);
       }
     } else if (s.pose) {
       const k = s.pose.k;
@@ -425,7 +484,8 @@ export function createDog() {
     const flop = Math.abs(Math.sin(stride)) * 0.22 * blend + air * 0.45;
     ears[0].rotation.z = flop;
     ears[1].rotation.z = -flop;
-    tail.rotation.y = Math.sin(t * (6 + blend * 6)) * (0.35 + blend * 0.15);
+    // the tail lies to the side when the dog is on its back
+    tail.rotation.y = Math.sin(t * (6 + blend * 6)) * (0.35 + blend * 0.15) + (off ? 1.4 : 0);
   }
   update(0, { speed: 0, grounded: true, wave: 0 });
   return { root, update };
