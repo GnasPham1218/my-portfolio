@@ -4,17 +4,19 @@ import {
   MESUB_SUMMARY, MESUB_TAGS, MESUB_URL, METRICS, ORGANIC_LINKS, ORGANIC_PERIOD, ORGANIC_POINTS, ORGANIC_SUMMARY, ORGANIC_TAGS, RESUME_URL, SKILL_GROUPS,
 } from "../data";
 import { prefersReducedMotion } from "../space/support";
-import { startEngine, type Engine } from "./engine";
-import { GymTool, type Tool } from "./GymTools";
-import { GYM_SPOTS } from "./gym";
+import { startEngine, type Engine, type RoomId } from "./engine";
+import { GymTool } from "./GymTools";
+import { LibraryTool, type LibraryToolId } from "./LibraryTools";
 import { PLACES, type PlaceId, type SpotId } from "./places";
+import type { UseId } from "./room";
 import type { Workout } from "./workout";
 import "./world.css";
 
 const BASE = import.meta.env.BASE_URL;
 const place = (id: PlaceId) => PLACES.find((p) => p.id === id)!;
 const isPlace = (id: string): id is PlaceId => PLACES.some((p) => p.id === id);
-const actionOf = (id: PlaceId | SpotId) => (isPlace(id) ? place(id).action : GYM_SPOTS.find((s) => s.id === id)!.action);
+const isRoom = (id: string): id is RoomId => id === "maifit" || id === "mesub";
+const inLibrary = (id: UseId): id is LibraryToolId => ["screen", "desk", "mic", "cards"].includes(id);
 
 function Project(props: { logo: string; wide?: boolean; name: string; meta: string; summary: string; points: string[]; tags: string[]; children: ReactNode }) {
   return (
@@ -34,7 +36,7 @@ const Out = ({ href, main, children }: { href: string; main?: boolean; children:
   <a className={main ? "w-btn main" : "w-btn"} href={href} target="_blank" rel="noopener noreferrer">{children}</a>
 );
 
-function PanelBody({ id, onInside }: { id: PlaceId; onInside: () => void }) {
+function PanelBody({ id, onInside }: { id: PlaceId; onInside: (id: RoomId) => void }) {
   const [copied, setCopied] = useState(false);
   if (id === "maifit")
     return (
@@ -43,7 +45,7 @@ function PanelBody({ id, onInside }: { id: PlaceId; onInside: () => void }) {
           {METRICS.map((m) => <div key={m.label}><b>{m.format(m.target)}</b><span>{m.label}</span></div>)}
         </div>
         <div className="w-actions">
-          <button type="button" className="w-btn main" onClick={onInside}>Step inside the gym</button>
+          <button type="button" className="w-btn main" onClick={() => onInside("maifit")}>Step inside the gym</button>
           <Out href={MAIFIT_REPO}>Code &amp; demo on GitHub</Out>
         </div>
       </Project>
@@ -57,7 +59,10 @@ function PanelBody({ id, onInside }: { id: PlaceId; onInside: () => void }) {
   if (id === "mesub")
     return (
       <Project logo="sign-mesub.png" name="meSub" meta={`Solo project · in development · ${MESUB_PERIOD}`} summary={MESUB_SUMMARY} points={MESUB_POINTS} tags={MESUB_TAGS}>
-        <div className="w-actions"><Out main href={MESUB_URL}>Open website</Out></div>
+        <div className="w-actions">
+          <button type="button" className="w-btn main" onClick={() => onInside("mesub")}>Step inside the library</button>
+          <Out href={MESUB_URL}>Open website</Out>
+        </div>
       </Project>
     );
   if (id === "contact")
@@ -153,15 +158,17 @@ export default function WorldPortfolio({ onClassic }: { onClassic: () => void })
   const [started, setStarted] = useState(false);
   const [near, setNear] = useState<PlaceId | SpotId | null>(null);
   const [open, setOpen] = useState<PlaceId | null>(null);
-  const [inside, setInside] = useState(false);
-  const [tool, setTool] = useState<Tool | null>(null);
+  const [inside, setInside] = useState<RoomId | null>(null);
+  const [tool, setTool] = useState<UseId | null>(null);
   const [fade, setFade] = useState(false);
   const [node, setNode] = useState<NodeId>("spring");
+  /** the card clicked on the board of the library */
+  const [picked, setPicked] = useState<{ item: string } | null>(null);
   const [workout, setWorkout] = useState({ reps: 0, last: "" });
 
   const visit = useCallback((id: PlaceId) => {
     setStarted(true);
-    setInside(false);
+    setInside(null);
     setTool(null);
     setOpen(id);
     engine.current?.open(id);
@@ -174,34 +181,38 @@ export default function WorldPortfolio({ onClassic }: { onClassic: () => void })
       setFade(false);
     }, 260);
   }, []);
-  const enterGym = useCallback(() => {
-    go(() => {
-      setOpen(null);
-      setInside(true);
-      engine.current?.enterGym();
-    });
-  }, [go]);
+  const enterRoom = useCallback(
+    (id: RoomId) => {
+      go(() => {
+        setOpen(null);
+        setInside(id);
+        engine.current?.enterRoom(id);
+      });
+    },
+    [go],
+  );
   const pickNode = useCallback((id: NodeId) => {
     setNode(id);
     engine.current?.pickNode(id);
   }, []);
   const enter = useCallback(
     (id: PlaceId | SpotId) => {
-      if (id === "maifit") enterGym();
+      if (isRoom(id)) enterRoom(id);
       else if (isPlace(id)) visit(id);
       else if (id === "door")
         go(() => {
-          setInside(false);
-          engine.current?.leaveGym();
+          setInside(null);
+          engine.current?.leaveRoom();
         });
       else {
         setWorkout({ reps: 0, last: "" });
+        setPicked(null);
         setTool(id);
         engine.current?.use(id);
         if (id === "wall") pickNode("spring");
       }
     },
-    [enterGym, go, pickNode, visit],
+    [enterRoom, go, pickNode, visit],
   );
   const stopTool = useCallback(() => {
     setTool(null);
@@ -218,7 +229,7 @@ export default function WorldPortfolio({ onClassic }: { onClassic: () => void })
       onNear: setNear,
       onEnter: enter,
       onRep: (w: Workout) => setWorkout({ reps: w.reps, last: w.log[0]?.text ?? "" }),
-      onNode: pickNode,
+      onPick: (spot, item) => (spot === "wall" ? pickNode(item as NodeId) : setPicked({ item })),
     });
     engine.current = e;
     if (import.meta.env.DEV || location.hash === "#debug") Object.assign(window, { __world: e });
@@ -265,7 +276,7 @@ export default function WorldPortfolio({ onClassic }: { onClassic: () => void })
           onClick={() => {
             setStarted(false);
             setOpen(null);
-            setInside(false);
+            setInside(null);
             setTool(null);
             engine.current?.overview();
           }}
@@ -303,13 +314,13 @@ export default function WorldPortfolio({ onClassic }: { onClassic: () => void })
           {inside && (
             <div className="w-inside">
               <button type="button" className="w-btn" onClick={() => enter("door")}>← Back to town</button>
-              <button type="button" className="w-btn" onClick={() => visit("maifit")}>Project details</button>
+              <button type="button" className="w-btn" onClick={() => visit(inside)}>Project details</button>
             </div>
           )}
           <button type="button" className="w-jump" onClick={() => engine.current?.jump()}>Jump</button>
           {near && (
             <button type="button" className="w-enter" onClick={() => enter(near)}>
-              <kbd>E</kbd> {actionOf(near)}
+              <kbd>E</kbd> {isPlace(near) ? place(near).action : engine.current?.actionOf(near)}
             </button>
           )}
         </>
@@ -318,11 +329,12 @@ export default function WorldPortfolio({ onClassic }: { onClassic: () => void })
       {open && (
         <aside ref={panel} className={`w-panel at-${open}`} role="dialog" aria-label={place(open).label} tabIndex={-1}>
           <button type="button" className="w-close" onClick={close} aria-label="Close and keep walking">✕</button>
-          <PanelBody key={open} id={open} onInside={enterGym} />
+          <PanelBody key={open} id={open} onInside={enterRoom} />
         </aside>
       )}
 
-      {tool && engine.current && <GymTool key={tool} tool={tool} engine={engine.current} workout={workout} node={node} onNode={pickNode} onReset={() => setWorkout({ reps: 0, last: "" })} onClose={stopTool} />}
+      {tool && engine.current && inLibrary(tool) && <LibraryTool key={tool} tool={tool} engine={engine.current} picked={picked} onClose={stopTool} />}
+      {tool && engine.current && !inLibrary(tool) && <GymTool key={tool} tool={tool} engine={engine.current} workout={workout} node={node} onNode={pickNode} onReset={() => setWorkout({ reps: 0, last: "" })} onClose={stopTool} />}
       <div className={fade ? "w-fade on" : "w-fade"} />
     </div>
   );

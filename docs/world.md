@@ -11,12 +11,12 @@ Portfolio là một khu phố nhỏ low-poly trên đảo bay. Người xem đi�
 | `home` | Nhà gỗ | About, Skills, CV | chưa làm |
 | `maifit` | Phòng tập | MAIFit | **đã làm** |
 | `organic` | Cửa hàng | Organic Food | chưa làm |
-| `mesub` | Thư viện | meSub | **làm tiếp theo** |
+| `mesub` | Thư viện | meSub | **đã làm** |
 | `contact` | Bưu điện | Contact | không cần vào trong |
 
 Bản vũ trụ (`src/space`) và bản 2D (`src/Portfolio.tsx`) phải được giữ nguyên. Bản mặc định chọn bằng `DEFAULT_3D` trong `src/App.tsx`, hiện là `"space"`. Xem khu phố: `npm run dev`, mở `/?view=world`.
 
-Ảnh mẫu nằm trong `docs/world-ref/`: `town.jpg`, `dog.jpg`, `gym.jpg`, `bot.jpg`. Model dựng bằng code theo các ảnh này, không dùng file `.glb`.
+Ảnh mẫu nằm trong `docs/world-ref/`: `town.jpg`, `dog.jpg`, `gym.jpg`, `bot.jpg`, `mesub.jpg`. Model dựng bằng code theo các ảnh này, không dùng file `.glb`.
 
 ## Các file
 
@@ -27,6 +27,11 @@ Bản vũ trụ (`src/space`) và bản 2D (`src/Portfolio.tsx`) phải được
 | `town.ts` | Đảo, 5 nhà, đường, sông, cây, biển hiệu, màn hình phụ đề ngoài trời |
 | `dog.ts` | Chú chó: có gối, khuỷu tay; đi, nhảy, vẫy tay, squat, hít đất (`pose`) |
 | `bot.ts` | MBotFit: mặt là canvas, các kiểu `happy`, `think`, `talk`, `cheer` |
+| `room.ts` | Kiểu `Room` chung cho mọi phòng: vật cản, chỗ tương tác, góc máy (`Shot`), màn hình canvas (`screen`) |
+| `library.ts` | Phòng meSub: đồ đạc, màn chiếu, bảng thẻ, màn hình bàn học và góc thu âm |
+| `libraryData.ts` | Phụ đề, từ nghe sai, thẻ từ vựng, mốc thời gian của giọng đọc, lấy từ repo meSub |
+| `LibraryTools.tsx` | Các bảng điều khiển trong phòng meSub |
+| `youtube.ts` | Trình phát YouTube (`youtube-nocookie`), chỉ tải khi người xem mở màn chiếu hoặc bảng thẻ |
 | `gym.ts` | Phòng tập: đồ đạc, vật cản, chỗ tương tác, góc máy, màn hình canvas |
 | `gymData.ts` | Số liệu món ăn và câu trả lời của MBotFit, lấy từ repo MAIFit |
 | `workout.ts` | Luật đếm rep, giống `docs/modules/workout.md` của MAIFit |
@@ -42,19 +47,21 @@ Bản vũ trụ (`src/space`) và bản 2D (`src/Portfolio.tsx`) phải được
 - **Quầy ăn:** lấy món bỏ lên cân, chỉnh gam, calo tính bằng code từ số liệu USDA.
 - **Tường kiến trúc:** bấm từng ô để đọc lý do chọn công nghệ (dùng `ARCH` trong `src/data.ts`).
 
+## Phòng meSub đang có
+
+- **Màn chiếu:** video mẫu của NASA trên YouTube, đổi giữa song ngữ, tiếng Việt và tiếng gốc. Chỉ 10 câu đầu có bản dịch. Không vẽ gì đè lên trình phát.
+- **Bàn học:** 5 gợi ý sửa từ nghe sai, người chơi chọn sửa hay giữ, rồi xem meSub chọn gì.
+- **Micro:** 3 đoạn `public/world/voice-*.mp3` tạo bằng chính giọng VieNeu của meSub, chữ đổi màu theo mốc thời gian đo được.
+- **Bảng 9 thẻ:** nghe câu trong video rồi gõ từ bị che; từ quên quay lại trong cùng lượt.
+
 ## Việc tiếp theo
 
-1. **Phòng của meSub** (chờ ảnh mẫu). Bốn chỗ chơi đã chốt:
-   - Ghế lười và màn chiếu: xem video mẫu, đổi giữa song ngữ, tiếng Việt và tiếng gốc.
-   - Bàn học: AI chỉ ra từ nghe sai trong phụ đề, người chơi chọn sửa hay giữ nguyên.
-   - Micro: nghe bản dịch, chữ đổi màu theo từng từ.
-   - Bảng 9 thẻ: ôn từ vựng, nghe câu rồi gõ từ bị che.
-2. **Cửa hàng Organic Food:** bỏ rau củ vào giỏ, quét QR giả ở quầy, đơn đổi sang "đã thanh toán" và in hóa đơn; kho hàng; điện thoại lớn chiếu app mobile.
-3. **Nhà About me:** kệ kỹ năng, bằng HUIT, TOEIC, bàn có CV, góc kể về kỳ thực tập.
-4. Thử trên laptop và điện thoại thật. Đến giờ mới chỉ chạy trên máy ảo không có card đồ họa, và Unikey mới chỉ được giả lập.
-5. Khi ưng thì đổi `DEFAULT_3D` sang `"world"`.
+1. **Cửa hàng Organic Food:** bỏ rau củ vào giỏ, quét QR giả ở quầy, đơn đổi sang "đã thanh toán" và in hóa đơn; kho hàng; điện thoại lớn chiếu app mobile.
+2. **Nhà About me:** kệ kỹ năng, bằng HUIT, TOEIC, bàn có CV, góc kể về kỳ thực tập.
+3. Thử trên laptop và điện thoại thật. Đến giờ mới chỉ chạy trên máy ảo không có card đồ họa, và Unikey mới chỉ được giả lập.
+4. Khi ưng thì đổi `DEFAULT_3D` sang `"world"`.
 
-Để thêm phòng thứ hai, nên tách phần đang viết riêng cho phòng tập trong `engine.ts` (`zone`, `GYM_*`, `enterGym`, `leaveGym`, `use`) thành một kiểu `Room` chung trước.
+Thêm một phòng: viết hàm trả về `Room` (xem `library.ts`), thêm `id` vào `RoomId` và `enterRoom` trong `engine.ts`, rồi thêm bảng điều khiển React.
 
 ## Quy tắc
 
@@ -70,4 +77,4 @@ Bản vũ trụ (`src/space`) và bản 2D (`src/Portfolio.tsx`) phải được
 - Chú chó cao khoảng 2 đơn vị, nhìn về +z, chân ở y = 0.
 - Class CSS trong `world.css` có tiền tố `w-` hoặc `at-`. Đừng dùng tên trần như `organic`, `contact`: chúng trùng với `index.css`.
 - Unikey nuốt phím thật và gửi ký tự khác không có `code` (`w` thành `ư`). Logic đoán lại phím nằm trong `keys.ts`.
-- Thêm `#debug` vào địa chỉ để dùng `window.__world` trong console (`stats()`, `open(id)`, `enterGym()`, `use(id)`).
+- Thêm `#debug` vào địa chỉ để dùng `window.__world` trong console (`stats()`, `open(id)`, `enterRoom(id)`, `use(id)`).

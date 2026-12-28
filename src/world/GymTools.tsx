@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { ARCH, EXT_NODES, MAIN_NODES, type NodeId } from "../data";
 import type { Engine } from "./engine";
 import { ANSWERS, FOODS, totals, type Plate } from "./gymData";
-import type { SpotId } from "./places";
+import type { UseId } from "./room";
 import { RULES, type Exercise } from "./workout";
 
-export type Tool = Exclude<SpotId, "door">;
+export type Tool = Exclude<UseId, "screen" | "desk" | "mic" | "cards">;
 
 function Mat({ engine, workout, onReset }: { engine: Engine; workout: { reps: number; last: string }; onReset: () => void }) {
   const [kind, setKind] = useState<Exercise>("squat");

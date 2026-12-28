@@ -3,11 +3,11 @@ import { ARCH, type NodeId } from "../data";
 import { createBot, type BotMood } from "./bot";
 import { FOODS, totals, type FoodId, type Plate } from "./gymData";
 import { Kit, plank, roundedRect, solid } from "./kit";
-import type { Block, Circle, Spot, SpotId } from "./places";
+import type { Block, Circle, Spot } from "./places";
+import { FONT, HALF as S, screen, type Room, type Screen } from "./room";
 import { RULES, type Workout } from "./workout";
 
 const BASE = import.meta.env.BASE_URL;
-const S = 7; // half size of the room
 const BLUE = "#3f7fb8";
 const BLUE_TOP = "#6aa3d2";
 const WALL = "#e3e8ee";
@@ -16,7 +16,7 @@ const WOOD = "#d3a06a";
 const STEEL = "#9da4ab";
 const BLACK = "#33383e";
 
-export const GYM_SPOTS: Spot[] = [
+const SPOTS: Spot[] = [
   { id: "mat", x: 0, z: 0.2, r: 1.9, action: "Work out" },
   { id: "bot", x: 2.7, z: 2.6, r: 1.7, action: "Ask MBotFit" },
   { id: "food", x: 4.9, z: -2.4, r: 1.7, action: "Weigh your food" },
@@ -24,7 +24,7 @@ export const GYM_SPOTS: Spot[] = [
   { id: "door", x: 0.4, z: 6.2, r: 1.0, action: "Back to town" },
 ];
 
-export const GYM_BLOCKS: Block[] = [
+const BLOCKS: Block[] = [
   { id: "wall", x: -6.2, z: 4, turn: 0, hw: 0.55, hd: 1.75, h: 5 },
   { id: null, x: -4.4, z: -1.7, turn: 0, hw: 1.5, hd: 1.5, h: 3.4 },
   { id: null, x: -4.9, z: -6.1, turn: 0, hw: 1.1, hd: 0.6, h: 2.4 },
@@ -32,19 +32,23 @@ export const GYM_BLOCKS: Block[] = [
   { id: "food", x: 5.2, z: -6.3, turn: 0, hw: 1.7, hd: 0.6, h: 1.5 },
   { id: null, x: 3, z: 6.1, turn: 0, hw: 1.3, hd: 0.4, h: 0.7 },
 ];
-export const GYM_CIRCLES: Circle[] = [
+const CIRCLES: Circle[] = [
   { x: 0, z: -3.5, r: 0.5 },
   { x: 4.5, z: 3.4, r: 1.35 },
   { x: 3.1, z: -3.6, r: 0.35 },
   { x: 6.5, z: -3.6, r: 0.35 },
 ];
 
-/** Camera position and target while something is being used; `side` moves the picture away from the panel. */
-export const GYM_SHOTS: Record<Exclude<SpotId, "door">, { pos: [number, number, number]; look: [number, number, number]; side: number }> = {
-  mat: { pos: [6.9, 3.3, 1.9], look: [0.0, 1.35, -2.5], side: 0 },
+const SHOTS: Room["shots"] = {
+  mat: { pos: [6.9, 3.3, 1.9], look: [0.0, 1.35, -2.5] },
   bot: { pos: [0.4, 2.3, 6.6], look: [4.5, 1.55, 3.4], side: 1.4 },
   food: { pos: [4.9, 3.9, 0.2], look: [4.9, 1.25, -4.9], side: 1.7 },
   wall: { pos: [1.6, 3.7, 3.9], look: [-6.8, 3.0, 3.9], side: 1.9 },
+};
+const STANDS: Room["stands"] = {
+  bot: { x: 2.0, z: 3.9, heading: Math.atan2(2.5, -0.5) },
+  food: { x: 3.2, z: -2.5, heading: Math.PI - 0.6 },
+  wall: { x: -4.2, z: 1.2, heading: -Math.PI / 2 + 0.5 },
 };
 
 const NODE_AT: Record<NodeId, [number, number]> = {
@@ -53,18 +57,6 @@ const NODE_AT: Record<NodeId, [number, number]> = {
 };
 const LINKS: [NodeId, NodeId][] = [["react", "nginx"], ["nginx", "spring"], ["spring", "pg"], ["spring", "ollama"], ["spring", "gemini"], ["spring", "payos"]];
 
-// ─── Canvas screens ──────────────────────────────────────────────────────────
-const FONT = `"Be Vietnam Pro", system-ui, sans-serif`;
-function screen(w: number, h: number, pw: number) {
-  const c = document.createElement("canvas");
-  c.width = pw;
-  c.height = Math.round((pw * h) / w);
-  const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 8;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map }));
-  return { g: c.getContext("2d")!, W: c.width, H: c.height, mesh, done: () => (map.needsUpdate = true) };
-}
 
 // ─── Food models, each about the size of one portion, resting on y = 0 ───────
 function foodModel(id: FoodId, mat: THREE.Material) {
@@ -319,7 +311,7 @@ export function createGym() {
   const big = screen(5.2, 3.2, 1040);
   big.mesh.position.set(0.2, 3.0, -S + 0.19);
   group.add(big.mesh);
-  const text = (s: ReturnType<typeof screen>, value: string, x: number, y: number, size: number, color: string, weight = 700, align: CanvasTextAlign = "left") => {
+  const text = (s: Screen, value: string, x: number, y: number, size: number, color: string, weight = 700, align: CanvasTextAlign = "left") => {
     s.g.font = `${weight} ${size}px ${FONT}`;
     s.g.fillStyle = color;
     s.g.textAlign = align;
@@ -470,8 +462,54 @@ export function createGym() {
   let mood: BotMood = "happy";
   let cheer = 0;
 
-  return {
+  /** Which architecture panel a ray points at. */
+  const nodeAt = (from: THREE.Vector3, dir: THREE.Vector3): NodeId | null => {
+    const d = (-S + 0.2 - from.x) / dir.x;
+    if (!(d > 0)) return null;
+    const y = from.y + dir.y * d;
+    const z = from.z + dir.z * d;
+    return nodes.find((n) => Math.abs(NODE_AT[n.id][0] - z) < 0.6 && Math.abs(NODE_AT[n.id][1] - y) < 0.47)?.id ?? null;
+  };
+  const pickNode = (id: NodeId | null) => {
+    picked = id;
+    drawNodes();
+  };
+  const room: Room = {
+    place: "maifit",
     group,
+    spots: SPOTS,
+    blocks: BLOCKS,
+    circles: CIRCLES,
+    shots: SHOTS,
+    stands: STANDS,
+    pick(from, dir) {
+      const node = nodeAt(from, dir);
+      if (node) return { spot: "wall", item: node };
+      const floor = -from.y / dir.y;
+      return floor > 0 && Math.hypot(from.x + dir.x * floor - 4.5, from.z + dir.z * floor - 3.4) < 1.9 ? { spot: "bot" } : null;
+    },
+    reset() {
+      mood = "happy";
+      pickNode(null);
+    },
+    update(t, dt, dog, workout) {
+      cheer = Math.max(0, cheer - dt);
+      const to = Math.atan2(dog.x - 4.5, dog.z - 3.4) - botTurn;
+      bot.update(dt, cheer > 0 ? "cheer" : mood, Math.atan2(Math.sin(to), Math.cos(to)));
+      drawBig(workout, t);
+      for (const f of foods) {
+        f.at += THREE.MathUtils.clamp(f.to - f.at, -dt * 2.4, dt * 2.4);
+        const e = f.at * f.at * (3 - 2 * f.at);
+        f.mesh.position.lerpVectors(f.home, f.goal, e);
+        f.mesh.position.y += Math.sin(Math.PI * e) * 0.7;
+        const size = f.mesh.scale.x + (f.size - f.mesh.scale.x) * (1 - Math.exp(-dt * 10));
+        f.mesh.scale.setScalar(size);
+      }
+    },
+  };
+
+  return {
+    ...room,
     setPlate(plate: Plate) {
       for (const f of foods) {
         const g = plate[f.id] ?? 0;
@@ -486,31 +524,6 @@ export function createGym() {
     cheer() {
       cheer = 1.1;
     },
-    pickNode(id: NodeId | null) {
-      picked = id;
-      drawNodes();
-    },
-    /** Which architecture panel a ray points at. */
-    nodeAt(from: THREE.Vector3, dir: THREE.Vector3): NodeId | null {
-      const d = (-S + 0.2 - from.x) / dir.x;
-      if (!(d > 0)) return null;
-      const y = from.y + dir.y * d;
-      const z = from.z + dir.z * d;
-      return nodes.find((n) => Math.abs(NODE_AT[n.id][0] - z) < 0.6 && Math.abs(NODE_AT[n.id][1] - y) < 0.47)?.id ?? null;
-    },
-    update(t: number, dt: number, dog: THREE.Vector3, workout: Workout | null) {
-      cheer = Math.max(0, cheer - dt);
-      const to = Math.atan2(dog.x - 4.5, dog.z - 3.4) - botTurn;
-      bot.update(dt, cheer > 0 ? "cheer" : mood, Math.atan2(Math.sin(to), Math.cos(to)));
-      drawBig(workout, t);
-      for (const f of foods) {
-        f.at += THREE.MathUtils.clamp(f.to - f.at, -dt * 2.4, dt * 2.4);
-        const e = f.at * f.at * (3 - 2 * f.at);
-        f.mesh.position.lerpVectors(f.home, f.goal, e);
-        f.mesh.position.y += Math.sin(Math.PI * e) * 0.7;
-        const size = f.mesh.scale.x + (f.size - f.mesh.scale.x) * (1 - Math.exp(-dt * 10));
-        f.mesh.scale.setScalar(size);
-      }
-    },
+    pickNode,
   };
 }

@@ -1,7 +1,7 @@
 /* ─── The town view ────────────────────────────────────────────────────────── */
 .world {
   --ink: #2a2420; --paper: #fffaf1; --line: #e6d9c4; --soft: #6b6056; --tone: #c65f12;
-  position: fixed; inset: 0; overflow: hidden; color: var(--ink); font-size: 16px; line-height: 1.55;
+  color-scheme: light; position: fixed; inset: 0; overflow: hidden; color: var(--ink); font-size: 16px; line-height: 1.55;
   background: linear-gradient(#b5dfd9, #d5e6da 45%, #f8dcc7); user-select: none;
 }
 .world button { font: inherit; color: inherit; cursor: pointer; }
@@ -140,3 +140,20 @@
   .w-mat { grid-template-columns: 1fr; }
   .w-mat .w-hold { min-height: 68px; }
 }
+
+/* ─── The library of meSub ─────────────────────────────────────────────────── */
+.w-film { position: fixed; background: #000; overflow: hidden; }
+.w-film > div, .w-clip > div, .w-film iframe, .w-clip iframe { display: block; width: 100%; height: 100%; border: 0; }
+.w-clip { aspect-ratio: 16 / 9; margin-top: 14px; border-radius: 12px; overflow: hidden; background: #1d1424; }
+.w-film[hidden], .w-clip[hidden] { display: none; }
+.w-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.world .at-mesub p a { color: var(--tone); text-decoration: underline; text-underline-offset: 2px; }
+.at-mesub .w-asks button[aria-pressed="true"], .at-mesub .w-reply { background: #f8e8f2; }
+.w-panel .w-line { margin: 16px 0; font-size: 21px; line-height: 1.5; font-weight: 700; }
+.w-line mark { padding: 1px 5px; border-radius: 6px; background: #ffe07a; color: inherit; }
+.w-line .on { color: var(--tone); }
+.w-blank { border-radius: 6px; background: #ecd3e2; }
+.w-type { display: flex; gap: 8px; }
+.w-type input { flex: 1; min-width: 0; min-height: 44px; padding: 6px 14px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: inherit; font: inherit; }
+.w-panel .w-note { min-height: 1.55em; margin: 8px 0 0; font-weight: 600; }
+.at-mesub .w-note + .w-actions { margin-top: 10px; }

@@ -1,11 +1,13 @@
 import * as THREE from "three";
 import type { NodeId } from "../data";
 import { createDog } from "./dog";
-import { createGym, GYM_BLOCKS, GYM_CIRCLES, GYM_SHOTS, GYM_SPOTS } from "./gym";
+import { createGym } from "./gym";
+import { createLibrary } from "./library";
 import type { BotMood } from "./bot";
 import type { Plate } from "./gymData";
 import { createKeys } from "./keys";
 import { atDoor, ISLAND_RADIUS, PLACES, type Block, type Circle, type Place, type PlaceId, type SpotId } from "./places";
+import type { Room, UseId } from "./room";
 import { createTown } from "./town";
 import { Workout, type Exercise } from "./workout";
 
@@ -16,8 +18,12 @@ export interface EngineEvents {
   onEnter: (id: PlaceId | SpotId) => void;
   /** a try was added to the workout log */
   onRep: (workout: Workout) => void;
-  onNode: (id: NodeId) => void;
+  /** one part of a wall was clicked: a panel in the gym, a card in the library */
+  onPick: (spot: UseId, item: string) => void;
 }
+
+/** the buildings with something inside */
+export type RoomId = "maifit" | "mesub";
 
 const TOWN_BLOCKS: Block[] = PLACES;
 const ROOM = 6.55; // how far the dog can walk from the middle of a room
@@ -54,9 +60,9 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
 
   const town = createTown();
   scene.add(town.group);
-  const gym = createGym();
-  gym.group.visible = false;
-  scene.add(gym.group);
+  // rooms are built the first time someone goes in
+  let gym: ReturnType<typeof createGym> | null = null;
+  let library: ReturnType<typeof createLibrary> | null = null;
   const dog = createDog();
   scene.add(dog.root);
 
@@ -68,9 +74,10 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
   let wave = 0;
   /** how deep the dog stands in the water, 0 to 1 */
   let wade = 0;
-  let zone: "town" | "gym" = "town";
+  /** the room the dog is in, or null in the town */
+  let room: Room | null = null;
   let mode: "intro" | "walk" | "panel" | "use" = "intro";
-  let using: Exclude<SpotId, "door"> | null = null;
+  let using: UseId | null = null;
   let workout: Workout | null = null;
   let pressed = false;
   let focus: Place | null = null;
@@ -84,8 +91,8 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
   const stick = { x: 0, y: 0 };
 
   // ── collisions ──
-  const blocks = () => (zone === "town" ? TOWN_BLOCKS : GYM_BLOCKS);
-  const circles = (): Circle[] => (zone === "town" ? town.blocks : GYM_CIRCLES);
+  const blocks = () => room?.blocks ?? TOWN_BLOCKS;
+  const circles = (): Circle[] => room?.circles ?? town.blocks;
   /** Distance to the middle of the stream. */
   const river = () => {
     let d = Infinity;
@@ -126,7 +133,7 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
         pos.z = b.z + (dz / d) * min;
       }
     }
-    if (zone === "gym") {
+    if (room) {
       pos.x = THREE.MathUtils.clamp(pos.x, -ROOM, ROOM);
       pos.z = THREE.MathUtils.clamp(pos.z, -ROOM, ROOM);
       return;
@@ -200,9 +207,9 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     drag.moved += Math.abs(dx) + Math.abs(dy);
     if (mode !== "walk" || drag.moved < 6) return;
     yaw -= dx * 0.0055;
-    pitch = THREE.MathUtils.clamp(pitch + dy * 0.004, zone === "gym" ? 0.3 : 0.08, 1.15);
+    pitch = THREE.MathUtils.clamp(pitch + dy * 0.004, room ? 0.3 : 0.08, 1.15);
     // stay on the open side of the room
-    if (zone === "gym") yaw = THREE.MathUtils.clamp(yaw, 0.05, 1.5);
+    if (room) yaw = THREE.MathUtils.clamp(yaw, 0.05, 1.5);
     lastDrag = clock;
   };
   const ray = new THREE.Raycaster();
@@ -210,26 +217,24 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     if (!drag || e.pointerId !== drag.id) return;
     const tap = drag.moved < 6 && e.type === "pointerup" && e.button === 0;
     drag = null;
-    if (!tap || (mode !== "walk" && using !== "wall")) return;
+    if (!tap || (mode !== "walk" && mode !== "use")) return;
     // click: walk to that spot, or to the door of the building that was clicked
     const box = canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2), camera);
     const { origin, direction } = ray.ray;
     if (mode === "use") {
-      const node = gym.nodeAt(origin, direction);
-      if (node) events.onNode(node);
+      const hit = room?.pick(origin, direction);
+      if (hit?.item && hit.spot === using) events.onPick(hit.spot, hit.item);
       return;
     }
     const floor = direction.y < -0.01 ? -origin.y / direction.y : Infinity;
     const hit = hitBuilding(origin, direction, Math.min(floor, 200), 0);
     const x = origin.x + direction.x * floor;
     const z = origin.z + direction.z * floor;
-    if (zone === "gym") {
-      const spot =
-        GYM_SPOTS.find((s) => s.id === hit.who?.id) ??
-        (gym.nodeAt(origin, direction) ? GYM_SPOTS.find((s) => s.id === "wall") : undefined) ??
-        (Math.hypot(x - 4.5, z - 3.4) < 1.9 ? GYM_SPOTS.find((s) => s.id === "bot") : undefined) ??
-        GYM_SPOTS.find((s) => Math.hypot(x - s.x, z - s.z) < s.r * 0.8);
+    if (room) {
+      const { spots } = room;
+      const picked = hit.who?.id ?? room.pick(origin, direction)?.spot;
+      const spot = spots.find((s) => s.id === picked) ?? spots.find((s) => Math.hypot(x - s.x, z - s.z) < s.r * 0.8);
       if (spot) goal = { x: spot.x, z: spot.z, enter: spot.id, best: Infinity, stuck: 0 };
       else if (Math.abs(x) < ROOM && Math.abs(z) < ROOM) goal = { x, z, enter: null, best: Infinity, stuck: 0 };
       return;
@@ -240,7 +245,7 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
   };
   const onWheel = (e: WheelEvent) => {
     if (mode !== "walk") return;
-    zoom = THREE.MathUtils.clamp(zoom * (1 + e.deltaY * 0.001), 4.5, zone === "gym" ? 22 : 26);
+    zoom = THREE.MathUtils.clamp(zoom * (1 + e.deltaY * 0.001), 4.5, room ? 22 : 26);
     e.preventDefault();
   };
   canvas.addEventListener("pointerdown", onDown);
@@ -290,6 +295,8 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
   const dir = new THREE.Vector3();
   const aim = (dt: number, snap = false) => {
     const tall = camera.aspect < 1;
+    const shot = using && room?.shots[using];
+    let clip = 0.1;
     if (mode === "intro") {
       const a = reduced ? 0 : Math.sin(clock * 0.16) * 0.16;
       const far = tall ? 80 / Math.max(0.42, camera.aspect) : 86;
@@ -302,8 +309,18 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
       // the panel covers the right side (or the bottom on phones), so keep the building in the free part
       const side = tall ? 0 : 4.6;
       wantLook.set(focus.x + Math.cos(focus.turn) * side, tall ? -3.6 : 3.1, focus.z - Math.sin(focus.turn) * side);
-    } else if (mode === "use" && using) {
-      const shot = GYM_SHOTS[using];
+    } else if (mode === "use" && shot?.fit) {
+      // straight at the back wall, so the picture is a plain rectangle and a video can lie exactly on it
+      const [w, h] = shot.fit;
+      const slope = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const [top, bottom] = tall ? [0.72, -0.05] : [0.82, -0.52]; // the free part of the view, from -1 to 1
+      const far = Math.max(h / (slope * (top - bottom)), w / (2 * slope * camera.aspect * (tall ? 0.96 : 0.8)));
+      const y = shot.look[1] - ((top + bottom) / 2) * far * slope;
+      wantPos.set(shot.look[0], y, shot.look[2] + far);
+      wantLook.set(shot.look[0], y, shot.look[2]);
+      // a phone has to stand outside the front wall, so cut away whatever is in between
+      if (tall) clip = Math.max(clip, camera.position.z - shot.look[2] - 3.5);
+    } else if (mode === "use" && shot) {
       wantPos.set(...shot.pos);
       wantLook.set(...shot.look);
       dir.copy(wantLook).sub(wantPos);
@@ -311,10 +328,10 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
       if (tall) {
         // phones: step back, and leave the lower half for the panel
         if (using === "mat") wantLook.x = -2.6;
-        wantPos.addScaledVector(dir, -0.55);
-        wantLook.y -= dir.length() * (using === "mat" ? 0.12 : 0.42);
-      } else wantLook.addScaledVector(right, shot.side);
-    } else if (zone === "gym") {
+        wantPos.addScaledVector(dir, -(shot.back ?? 0.55));
+        wantLook.y -= dir.length() * (using === "mat" ? 0.12 : (shot.drop ?? 0.42));
+      } else wantLook.addScaledVector(right, shot.side ?? 0);
+    } else if (room) {
       const dist = zoom * (tall ? 1.5 : 1);
       eye.set(pos.x * 0.55, 1.2, pos.z * 0.55);
       dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
@@ -332,6 +349,10 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     camera.position.lerp(wantPos, k);
     look.lerp(wantLook, mode === "walk" && !snap ? 1 - Math.exp(-dt * 11) : k);
     camera.lookAt(look);
+    if (camera.near !== clip) {
+      camera.near = clip;
+      camera.updateProjectionMatrix();
+    }
   };
 
   // ── loop ──
@@ -362,7 +383,8 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
         if (d < 0.35 || goal.stuck > 1.2) {
           const enter = goal.enter;
           goal = null;
-          if (enter && d < 3) events.onEnter(enter);
+          // inside a room everything is close, so furniture in the way does not cancel the click
+          if (enter && (room || d < 3)) events.onEnter(enter);
         } else {
           mx = dx / d;
           mz = dz / d;
@@ -381,7 +403,7 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     if (push > 0.05) {
       heading += wrap(Math.atan2(mx, mz) - heading) * (1 - Math.exp(-dt * 12));
       // swing the camera behind the dog, unless the visitor is looking around
-      if (zone === "town" && clock - lastDrag > 1.4) {
+      if (!room && clock - lastDrag > 1.4) {
         const off = wrap(heading + Math.PI - yaw);
         yaw += Math.sin(off) * dt * (goal ? 1.5 : 0.85);
       }
@@ -394,7 +416,7 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     vy -= 19 * dt;
     pos.y = Math.max(0, pos.y + vy * dt);
     if (pos.y === 0) vy = 0;
-    const depth = pos.y > 0.05 || zone === "gym" ? 0 : THREE.MathUtils.clamp((WET - river()) / 0.4, 0, 1);
+    const depth = pos.y > 0.05 || room ? 0 : THREE.MathUtils.clamp((WET - river()) / 0.4, 0, 1);
     // drops when the dog steps or lands in, and small ones while it walks through
     if ((depth > 0.1 && wade <= 0.1) || (wade > 0.5 && speed > 1 && push > 0.05 && splash.age > 0.42)) {
       splash.big = wade <= 0.1;
@@ -406,14 +428,14 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     if (mode !== "use") pushOut();
     drawSplash(dt);
     if (workout && workout.step(dt, pressed || keys.space)) {
-      if (workout.log[0]?.ok) gym.cheer();
+      if (workout.log[0]?.ok) gym?.cheer();
       events.onRep(workout);
     }
     wave = Math.max(0, wave - dt);
 
     if (mode === "walk") {
       let found: PlaceId | SpotId | null = null;
-      if (zone === "gym") found = GYM_SPOTS.find((s) => Math.hypot(pos.x - s.x, pos.z - s.z) < s.r)?.id ?? null;
+      if (room) found = room.spots.find((s) => Math.hypot(pos.x - s.x, pos.z - s.z) < s.r)?.id ?? null;
       else
         for (const p of PLACES) {
           const d = atDoor(p, 1.6);
@@ -428,8 +450,8 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     dog.root.position.y += 0.06 - wade * 0.3;
     dog.root.rotation.y = heading;
     dog.update(dt, { speed: push > 0.05 ? speed * (1 - wade * 0.4) : 0, grounded: pos.y < 0.05, wave, pose: workout ? { kind: workout.kind, k: workout.k } : undefined });
-    if (zone === "town") town.update(clock, reduced ? dt * 0.3 : dt);
-    else gym.update(clock, dt, pos, workout);
+    if (room) room.update(clock, dt, pos, workout);
+    else town.update(clock, reduced ? dt * 0.3 : dt);
   };
   const loop = (now: number) => {
     frame = requestAnimationFrame(loop);
@@ -454,15 +476,16 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
   aim(0, true);
   frame = requestAnimationFrame(loop);
 
-  const setZone = (z: "town" | "gym") => {
-    zone = z;
-    town.group.visible = z === "town";
-    gym.group.visible = z === "gym";
+  const setRoom = (next: Room | null) => {
+    if (room) room.group.visible = false;
+    room = next;
+    town.group.visible = !room;
+    if (room) room.group.visible = true;
     drops.visible = false;
-    const half = z === "town" ? 34 : 13;
+    const half = room ? 13 : 34;
     Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half });
     sun.shadow.camera.updateProjectionMatrix();
-    sun.position.set(z === "town" ? 12 : 22, 42, z === "town" ? 34 : 27);
+    sun.position.set(room ? 22 : 12, 42, room ? 27 : 34);
     near = null;
     wade = 0;
     using = null;
@@ -503,7 +526,7 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     /** Go straight to a building and look at it while its panel is open. */
     open(id: PlaceId) {
       const p = PLACES.find((q) => q.id === id)!;
-      if (zone !== "town") setZone("town");
+      if (room) setRoom(null);
       focus = p;
       mode = "panel";
       stand(p);
@@ -514,15 +537,17 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
       focus = null;
     },
     overview() {
-      if (zone !== "town") setZone("town");
+      if (room) setRoom(null);
       mode = "intro";
       near = null;
       keys.clear();
       pos.set(0, 0, 9.6);
       heading = 0;
     },
-    enterGym() {
-      setZone("gym");
+    enterRoom(id: RoomId) {
+      if (id === "maifit" && !gym) scene.add((gym = createGym()).group);
+      if (id === "mesub" && !library) scene.add((library = createLibrary()).group);
+      setRoom(id === "maifit" ? gym : library);
       mode = "walk";
       focus = null;
       pos.set(0.4, 0, 4.9);
@@ -534,10 +559,10 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
       wave = 1.4;
       aim(0, true);
     },
-    leaveGym() {
-      setZone("town");
+    leaveRoom() {
+      const p = PLACES.find((q) => q.id === room?.place)!;
+      setRoom(null);
       mode = "walk";
-      const p = PLACES.find((q) => q.id === "maifit")!;
       const d = atDoor(p, 2.2);
       pos.set(d.x, 0, d.z);
       heading = p.turn;
@@ -547,7 +572,7 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
       speed = 0;
       aim(0, true);
     },
-    use(id: Exclude<SpotId, "door">) {
+    use(id: UseId) {
       mode = "use";
       using = id;
       near = null;
@@ -555,11 +580,10 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
       goal = null;
       keys.clear();
       if (id === "mat") putOnMat("squat");
-      else {
-        // stand a little to the side, so the dog does not cover what is being used
-        const at = { bot: [2.0, 3.9], food: [3.2, -2.5], wall: [-4.2, 1.2] }[id];
-        pos.set(at[0], 0, at[1]);
-        heading = { bot: Math.atan2(4.5 - at[0], 3.4 - at[1]), food: Math.PI - 0.6, wall: -Math.PI / 2 + 0.5 }[id];
+      const at = room?.stands[id];
+      if (at) {
+        pos.set(at.x, 0, at.z);
+        heading = at.heading;
       }
     },
     stopUsing() {
@@ -569,16 +593,28 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
       workout = null;
       pressed = false;
       keys.clear();
-      gym.setMood("happy");
-      gym.pickNode(null);
+      room?.reset();
     },
     exercise: putOnMat,
     press(on: boolean) {
       pressed = on;
     },
-    setPlate: (plate: Plate) => gym.setPlate(plate),
-    setMood: (m: BotMood) => gym.setMood(m),
-    pickNode: (id: NodeId | null) => gym.pickNode(id),
+    setPlate: (plate: Plate) => gym?.setPlate(plate),
+    setMood: (m: BotMood) => gym?.setMood(m),
+    pickNode: (id: NodeId | null) => gym?.pickNode(id),
+    /** what the button says at a spot in the room */
+    actionOf: (id: SpotId) => room?.spots.find((s) => s.id === id)?.action,
+    /** what the screens of the library show; null outside of it */
+    get library() {
+      return library;
+    },
+    /** Where the big screen of the library is on the page, in pixels from the canvas corner. */
+    screenBox() {
+      if (!library) return null;
+      const [a, b] = library.picture.map((p) => dir.copy(p).project(camera).toArray());
+      const [w, h] = [host.clientWidth / 2, host.clientHeight / 2];
+      return { left: (a[0] + 1) * w, top: (1 - a[1]) * h, width: (b[0] - a[0]) * w, height: (a[1] - b[1]) * h };
+    },
     stick(x: number, y: number) {
       stick.x = x;
       stick.y = y;
