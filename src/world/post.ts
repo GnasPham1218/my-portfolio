@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { EMAIL } from "../data";
+import { BRANDS, type Brand } from "./brands";
 import { Kit, plank, seeded, solid } from "./kit";
 import type { Block, Circle, Spot } from "./places";
 import { HALF as S, screen, type Room } from "./room";
@@ -18,9 +19,9 @@ const RED_DARK = "#b02d26";
 /** the mailbox turns a little towards the door */
 const BOX = { x: 0.1, z: -0.7, turn: 0.35 };
 /** where the two arches stand on the back wall */
-const GATES = [
-  { id: "github", x: 4.6, color: "#4a4744", light: "#fff0c8" },
-  { id: "linkedin", x: 6.05, color: "#3f73b0", light: "#bfe0ff" },
+const GATES: { id: Brand; x: number; color: string; light: string }[] = [
+  { id: "github", x: 4.6, color: "#24292f", light: "#fff0c8" },
+  { id: "linkedin", x: 6.05, color: "#0a66c2", light: "#bfe0ff" },
 ];
 
 const SPOTS: Spot[] = [
@@ -167,13 +168,15 @@ export function createPost() {
     k.add(plank(arch(1.25, 2.55), 0.3), g.color, [g.x, 0.03, -S], { vary: 0 });
     glow.add(plank(arch(1.05, 2.42), 0.02), g.light, [g.x, 0.05, -S + 0.31], { vary: 0 });
     k.add(plank(arch(0.9, 2.3), 0.03), g.color, [g.x, 0.05, -S + 0.32], { vary: 0 });
-    const s = screen(1.25, 0.34, 500);
-    clear(s, "#fffaf1");
-    write(s, g.id === "github" ? "GitHub" : "LinkedIn", s.W / 2, s.H / 2 + 4, { size: 78, weight: 800, color: g.color });
+    const s = screen(0.66, 0.66, 512);
+    s.g.scale(s.W / 24, s.H / 24);
+    s.g.fillStyle = "#fff";
+    s.g.fill(new Path2D(BRANDS[g.id]));
     s.done();
-    s.mesh.position.set(g.x, 2.9, -S + 0.1);
+    s.mesh.material.transparent = true;
+    s.mesh.position.set(g.x, 1.6, -S + 0.37);
     group.add(s.mesh);
-    targets.push(target("links", [g.x - 0.65, 0, -S], [g.x + 0.65, 3.1, -S + 0.5], g.id));
+    targets.push(target("links", [g.x - 0.65, 0, -S], [g.x + 0.65, 2.6, -S + 0.5], g.id));
   }
 
   // ── chairs, table, writing desk ──

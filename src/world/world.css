@@ -13,6 +13,7 @@
 .w-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 6px 16px; border: 0; border-radius: 12px; background: #f1e6d3; font-weight: 700; white-space: nowrap; }
 .world .w-btn { font-weight: 700; }
 .world .w-btn.big { font-size: 19px; }
+.w-brand { flex: none; width: 18px; height: 18px; margin-right: 8px; fill: currentColor; }
 .w-btn:hover { background: #eadbc2; }
 .world .w-btn.main { background: var(--tone); color: #fff; }
 .w-btn.main:hover { filter: brightness(1.08); }

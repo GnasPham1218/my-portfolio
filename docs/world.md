@@ -37,6 +37,7 @@ Bản vũ trụ (`src/space`) và bản 2D (`src/Portfolio.tsx`) phải được
 | `shop.ts`, `shopData.ts`, `ShopTools.tsx` | Phòng Organic Food: đồ đạc, dữ liệu (tên, giá, thuế, phí ship lấy từ dự án thật), bảng điều khiển |
 | `study.ts`, `StudyTools.tsx` | Phòng của Sang: bàn, kệ kỹ năng, bằng cấp, sở thích |
 | `lofi.ts` | Nhạc lofi tạo bằng WebAudio, không có file nhạc nên không vướng bản quyền |
+| `brands.ts` | Logo GitHub và LinkedIn dạng path SVG, lấy từ Simple Icons |
 | `post.ts`, `PostTools.tsx` | Bưu điện: hộp thư, hai cổng GitHub và LinkedIn, kệ CV, chuông |
 | `gym.ts` | Phòng tập: đồ đạc, vật cản, chỗ tương tác, góc máy, màn hình canvas |
 | `gymData.ts` | Số liệu món ăn và câu trả lời của MBotFit, lấy từ repo MAIFit |

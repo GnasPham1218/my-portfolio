@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { EMAIL, GITHUB_URL, LINKEDIN_URL, RESUME_URL } from "../data";
+import { BRANDS, type Brand } from "./brands";
 import type { Engine } from "./engine";
 
 export type PostToolId = "letter" | "links" | "files" | "bell";
@@ -24,6 +25,10 @@ function Letter({ engine }: { engine: Engine }) {
   );
 }
 
+const Logo = ({ of }: { of: Brand }) => (
+  <svg className="w-brand" viewBox="0 0 24 24" aria-hidden="true"><path d={BRANDS[of]} /></svg>
+);
+
 function Links({ picked }: { picked: { item: string } | null }) {
   useEffect(() => {
     if (picked) window.open(picked.item === "github" ? GITHUB_URL : LINKEDIN_URL, "_blank", "noopener");
@@ -33,8 +38,8 @@ function Links({ picked }: { picked: { item: string } | null }) {
       <h2>Find me online</h2>
       <p>Click a gate, or use a button. Both open in a new tab.</p>
       <div className="w-actions">
-        <a className="w-btn main" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a className="w-btn main" href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <a className="w-btn main" href={GITHUB_URL} target="_blank" rel="noopener noreferrer"><Logo of="github" />GitHub</a>
+        <a className="w-btn main" href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer"><Logo of="linkedin" />LinkedIn</a>
       </div>
     </>
   );
