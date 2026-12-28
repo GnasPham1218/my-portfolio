@@ -341,9 +341,9 @@ export default function Portfolio({ onSpace }: { onSpace?: () => void }) {
             <span className="kbd hide-sm">Ctrl K</span>
           </button>
           {onSpace && (
-            <button type="button" className="search-btn" onClick={onSpace} aria-label="Switch to the 3D space view">
-              <span aria-hidden="true">🪐</span>
-              <span className="hide-sm">Space view</span>
+            <button type="button" className="search-btn" onClick={onSpace} aria-label="Switch to the 3D view">
+              <span aria-hidden="true">🏡</span>
+              <span className="hide-sm">3D view</span>
             </button>
           )}
           <ThemeButton theme={theme} onToggle={toggleTheme} />

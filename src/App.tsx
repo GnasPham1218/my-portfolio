@@ -11,7 +11,7 @@ const WEBGL = canUseWebGL();
 type View = "space" | "world" | "classic";
 
 /** The 3D view visitors see first: "space" (solar system) or "world" (town). Both stay in the project. */
-const DEFAULT_3D: "space" | "world" = "space";
+const DEFAULT_3D: "space" | "world" = "world";
 
 function initialView(): View {
   // ?view=world, ?view=space and ?view=classic open one view directly
