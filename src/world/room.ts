@@ -32,6 +32,8 @@ export interface Room {
   /** the panel or screen a ray points at; `item` names one part of it */
   pick(from: THREE.Vector3, dir: THREE.Vector3): { spot: UseId; item?: string } | null;
   update(t: number, dt: number, dog: THREE.Vector3, workout: Workout | null): void;
+  /** hides the walls and the ceiling that a camera outside of the room would be blocked by */
+  sides(camera: THREE.Vector3): void;
   /** what the dog is doing, when it is not just standing there */
   pose?(): DogState["pose"];
   /** the visitor stopped using something */

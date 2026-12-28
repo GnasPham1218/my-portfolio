@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import type { Engine } from "./engine";
 import type { CardFace } from "./library";
 import { CARDS, checkAnswer, CLIPS, GAP_DAYS, MISHEARD, subtitleAt, VIDEO, type Mode, type WordCard } from "./libraryData";
+import { BAR, BIG } from "./shell";
 import { Video, type VideoState } from "./youtube";
 
 const BASE = import.meta.env.BASE_URL;
@@ -47,23 +48,48 @@ function useFrame(fn: () => void) {
 
 const MODES: [Mode, string][] = [["both", "Both"], ["vi", "Vietnamese"], ["source", "Original"]];
 
+/** One subtitle: the words that were already said light up. */
+const Line = ({ words, lit, lang }: { words: string[]; lit: number; lang: string }) => (
+  <p lang={lang} style={{ fontSize: `calc(var(--bar) * ${Math.min(0.42, 18.5 / words.join(" ").length)})` }}><span><b>{words.slice(0, lit).join(" ")}</b>{lit > 0 && " "}{words.slice(lit).join(" ")}</span></p>
+);
+
 function Cinema({ engine }: { engine: Engine }) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const { video, state } = useVideo(box, 0);
+  const caption = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>("both");
+  const [now, setNow] = useState<ReturnType<typeof subtitleAt>>(null);
   useEffect(() => video.current?.play(), [video]);
   useFrame(() => {
     // the player lies exactly on the big screen of the room
     const at = engine.screenBox();
-    if (at && frame.current) for (const side of ["left", "top", "width", "height"] as const) frame.current.style[side] = `${at[side]}px`;
-    engine.library?.setSubtitle(subtitleAt(video.current?.ms ?? 0, mode), mode);
+    if (at && frame.current && caption.current) {
+      for (const side of ["left", "top", "width", "height"] as const) frame.current.style[side] = `${at[side]}px`;
+      // and the subtitles on the two bars below it
+      const unit = at.width / BIG.w;
+      const css = caption.current.style;
+      css.left = `${at.left - ((BAR.w - BIG.w) / 2) * unit}px`;
+      css.top = `${at.top + (BIG.y + BIG.h / 2 - BAR.y[0] - BAR.h / 2) * unit}px`;
+      css.width = `${BAR.w * unit}px`;
+      css.gap = `${(BAR.y[0] - BAR.y[1] - BAR.h) * unit}px`;
+      css.setProperty("--bar", `${BAR.h * unit}px`);
+    }
+    const next = subtitleAt(video.current?.ms ?? 0, mode);
+    if (JSON.stringify(next) !== JSON.stringify(now)) setNow(next);
   });
   return (
     <>
       {/* outside the panel, which would clip it */}
       {createPortal(<div ref={frame} className="w-film" hidden={state.failed}><div ref={box} /></div>, document.body)}
-      <div className="w-mat">
+      {createPortal(
+        <div ref={caption} className="w-caption">
+          {now && (mode === "source" ? <Line words={now.source} lit={now.said} lang="en" /> : <Line words={now.vi} lit={now.viSaid} lang="vi" />)}
+          {now && mode === "both" && <Line words={now.source} lit={now.said} lang="en" />}
+        </div>,
+        document.body,
+      )}
+      <div className="w-mat w-cinema">
         <div className="w-switch" role="group" aria-label="Subtitles">
           {MODES.map(([m, label]) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>{label}</button>)}
         </div>

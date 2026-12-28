@@ -37,7 +37,7 @@ const BLOCKS: Block[] = [
   { id: null, x: 3.6, z: 4.3, turn: 0, hw: 1.25, hd: 0.65, h: 1.2 },
 ];
 const CIRCLES: Circle[] = [
-  { x: BOX.x, z: BOX.z, r: 1.3 },
+  { x: BOX.x, z: BOX.z, r: 1.3, h: 3.5 },
   { x: 3.3, z: -2.2, r: 0.75 },
   { x: 5.8, z: -2.0, r: 0.75 },
   { x: 4.0, z: 0.9, r: 0.75 },
@@ -70,7 +70,21 @@ function paperPlane(k: Kit, size = 1) {
 const paperMaterial = () => new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, roughness: 0.9 });
 
 export function createPost() {
-  const shell = createShell(LOOK, 701);
+  const shell = createShell(LOOK, 701, (s) => {
+    const { g, W, H: h } = s;
+    clear(s, "#b02d26");
+    g.fillStyle = "#fffaf1";
+    g.fillRect(170, 90, W - 340, h - 180);
+    g.strokeStyle = "#d9b98a";
+    g.lineWidth = 12;
+    g.beginPath();
+    g.moveTo(170, 90);
+    g.lineTo(W / 2, h / 2 + 30);
+    g.lineTo(W - 170, 90);
+    g.stroke();
+    write(s, "Thanks for visiting", W / 2, h - 170, { size: 52, weight: 800, color: "#b02d26" });
+    s.done();
+  });
   const { group, k, glow, left, big } = shell;
   const rand = seeded(71);
   const targets: Target[] = [];
@@ -244,6 +258,7 @@ export function createPost() {
   const room: Room = {
     place: "contact",
     group,
+    sides: shell.sides,
     spots: SPOTS,
     blocks: BLOCKS,
     circles: CIRCLES,

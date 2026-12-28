@@ -57,7 +57,13 @@ const VIEWS: Record<Hobby, { shot: NonNullable<Room["shots"]["hobby"]>; stand: N
 };
 
 export function createStudy() {
-  const shell = createShell(LOOK, 601);
+  const shell = createShell(LOOK, 601, (s) => {
+    clear(s, "#2f4568");
+    write(s, "Java", s.W / 2, 170, { size: 150, weight: 800, color: "#ffffff" });
+    write(s, "Spring Boot", s.W / 2, 330, { size: 92, weight: 800, color: "#a9d18e" });
+    write(s, "PostgreSQL", s.W / 2, 470, { size: 92, weight: 800, color: "#9cc4ea" });
+    s.done();
+  });
   const { group, k, left, big } = shell;
   const rand = seeded(61);
   const targets: Target[] = [];
@@ -357,6 +363,7 @@ export function createStudy() {
   const room: Room = {
     place: "home",
     group,
+    sides: shell.sides,
     spots: SPOTS,
     blocks: BLOCKS,
     circles: CIRCLES,

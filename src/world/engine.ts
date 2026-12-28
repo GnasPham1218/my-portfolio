@@ -8,7 +8,7 @@ import type { Plate } from "./gymData";
 import { createKeys } from "./keys";
 import { atDoor, ISLAND_RADIUS, PLACES, type Block, type Circle, type Place, type PlaceId, type SpotId } from "./places";
 import { createPost } from "./post";
-import type { Room, UseId } from "./room";
+import { HALF, type Room, type UseId } from "./room";
 import { createShop } from "./shop";
 import { createStudy } from "./study";
 import { createTown } from "./town";
@@ -27,6 +27,7 @@ export interface EngineEvents {
 
 const TOWN_BLOCKS: Block[] = PLACES;
 const ROOM = 6.55; // how far the dog can walk from the middle of a room
+const INSIDE = 6.6; // and the camera
 
 const WALK = 5.6;
 const RUN = 9.5;
@@ -37,7 +38,7 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** Runs the 3D town inside `host`: rendering, walking, collisions and the camera. */
 export function startEngine(host: HTMLElement, reduced: boolean, events: EngineEvents) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
   let dpr = Math.min(window.devicePixelRatio, 1.75);
   renderer.setPixelRatio(dpr);
   renderer.shadowMap.enabled = true;
@@ -47,6 +48,17 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
   canvas.style.touchAction = "none";
 
   const scene = new THREE.Scene();
+  // The sky is part of the picture: next to a playing video, a see-through canvas can lose the area around it.
+  const sky = document.createElement("canvas");
+  [sky.width, sky.height] = [2, 256];
+  const skyG = sky.getContext("2d")!;
+  const fade = skyG.createLinearGradient(0, 0, 0, 256);
+  for (const [at, color] of [[0, "#b5dfd9"], [0.45, "#d5e6da"], [1, "#f8dcc7"]] as const) fade.addColorStop(at, color);
+  skyG.fillStyle = fade;
+  skyG.fillRect(0, 0, 2, 256);
+  const skyMap = new THREE.CanvasTexture(sky);
+  skyMap.colorSpace = THREE.SRGBColorSpace;
+  scene.background = skyMap;
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 260);
   scene.add(new THREE.HemisphereLight("#eaf6ff", "#c9b08c", 2.05));
   const sun = new THREE.DirectionalLight("#fff0d6", 2.5);
@@ -57,6 +69,10 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
   sun.shadow.normalBias = 0.05;
   Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 5, far: 110 });
   scene.add(sun);
+  // rooms: the two front walls look away from the sun
+  const fill = new THREE.DirectionalLight("#fff4e2", 0);
+  fill.position.set(-14, 10, -18);
+  scene.add(fill);
 
   const town = createTown();
   scene.add(town.group);
@@ -83,6 +99,8 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
   let using: UseId | null = null;
   let workout: Workout | null = null;
   let pressed = false;
+  /** the visitor turned the camera while working out, so it circles the dog now */
+  let orbit = false;
   let focus: Place | null = null;
   let near: PlaceId | SpotId | null = null;
   let yaw = 0; // camera sits at yaw behind the dog
@@ -149,11 +167,13 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     }
   };
 
+  /** tall round things in a room (the big phone, the mailbox), as boxes the camera cannot enter */
+  let pillars: Block[] = [];
   /** How far a ray travels before it meets a building or a piece of furniture (used by the camera and by clicks). */
-  const hitBuilding = (from: THREE.Vector3, dir: THREE.Vector3, max: number, pad: number) => {
+  const hitBuilding = (from: THREE.Vector3, dir: THREE.Vector3, max: number, pad: number, list = blocks()) => {
     let best = max;
     let who: Block | null = null;
-    for (const p of blocks()) {
+    for (const p of list) {
       const c = Math.cos(p.turn);
       const s = Math.sin(p.turn);
       const dx = from.x - p.x;
@@ -208,11 +228,17 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     drag.x = e.clientX;
     drag.y = e.clientY;
     drag.moved += Math.abs(dx) + Math.abs(dy);
-    if (mode !== "walk" || drag.moved < 6) return;
+    if ((mode !== "walk" && using !== "mat") || drag.moved < 6) return;
+    if (mode === "use" && !orbit) {
+      // go on from where the camera stands now
+      orbit = true;
+      const off = camera.position.clone().sub(pos);
+      yaw = Math.atan2(off.x, off.z);
+      pitch = 0.3;
+      zoom = 7;
+    }
     yaw -= dx * 0.0055;
-    pitch = THREE.MathUtils.clamp(pitch + dy * 0.004, room ? 0.3 : 0.08, 1.15);
-    // stay on the open side of the room
-    if (room) yaw = THREE.MathUtils.clamp(yaw, 0.05, 1.5);
+    pitch = THREE.MathUtils.clamp(pitch + dy * 0.004, room ? -0.85 : -0.75, 1.25);
     lastDrag = clock;
   };
   const ray = new THREE.Raycaster();
@@ -237,7 +263,10 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     if (room) {
       const { spots } = room;
       const picked = hit.who?.id ?? room.pick(origin, direction)?.spot;
-      const spot = spots.find((s) => s.id === picked) ?? spots.find((s) => Math.hypot(x - s.x, z - s.z) < s.r * 0.8);
+      // the door is a hole in the front wall
+      const far = (HALF - origin.z) / direction.z;
+      const inDoor = far > 0 && far < floor && Math.abs(origin.x + direction.x * far - 0.4) < 1.4 && origin.y + direction.y * far < 4.5;
+      const spot = spots.find((s) => s.id === (picked ?? (inDoor ? "door" : undefined))) ?? spots.find((s) => Math.hypot(x - s.x, z - s.z) < s.r * 0.8);
       if (spot) goal = { x: spot.x, z: spot.z, enter: spot.id, best: Infinity, stuck: 0 };
       else if (Math.abs(x) < ROOM && Math.abs(z) < ROOM) goal = { x, z, enter: null, best: Infinity, stuck: 0 };
       return;
@@ -247,8 +276,8 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     else if (floor < 200) goal = { x, z, enter: null, best: Infinity, stuck: 0 };
   };
   const onWheel = (e: WheelEvent) => {
-    if (mode !== "walk") return;
-    zoom = THREE.MathUtils.clamp(zoom * (1 + e.deltaY * 0.001), 4.5, room ? 22 : 26);
+    if (mode !== "walk" && !orbit) return;
+    zoom = THREE.MathUtils.clamp(zoom * (1 + e.deltaY * 0.001), room ? 2.6 : 4.5, room ? 12 : 26);
     e.preventDefault();
   };
   canvas.addEventListener("pointerdown", onDown);
@@ -296,7 +325,16 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
   const look = new THREE.Vector3(0, 0, 0);
   const eye = new THREE.Vector3();
   const dir = new THREE.Vector3();
+  const FOV = 42;
+  /** how far the camera can go from `eye` before it touches a wall or the ceiling */
+  const toWall = () => {
+    let t = Infinity;
+    for (const a of ["x", "z"] as const) if (Math.abs(dir[a]) > 1e-4) t = Math.min(t, (Math.sign(dir[a]) * INSIDE - eye[a]) / dir[a]);
+    if (dir.y > 1e-4) t = Math.min(t, (5.7 - eye.y) / dir.y);
+    return Math.max(0, t);
+  };
   const aim = (dt: number, snap = false) => {
+    let fov = FOV;
     const tall = camera.aspect < 1;
     const shot = using && room?.shots[using];
     let clip = 0.1;
@@ -315,7 +353,7 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     } else if (mode === "use" && shot?.fit) {
       // straight at the back wall, so the picture is a plain rectangle and a video can lie exactly on it
       const [w, h] = shot.fit;
-      const slope = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const slope = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
       const [top, bottom] = tall ? [0.72, -0.05] : [0.82, -0.52]; // the free part of the view, from -1 to 1
       const far = Math.max(h / (slope * (top - bottom)), w / (2 * slope * camera.aspect * (tall ? 0.96 : 0.8)));
       const y = shot.look[1] - ((top + bottom) / 2) * far * slope;
@@ -323,37 +361,41 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
       wantLook.set(shot.look[0], y, shot.look[2]);
       // a phone has to stand outside the front wall, so cut away whatever is in between
       if (tall) clip = Math.max(clip, camera.position.z - shot.look[2] - 3.5);
-    } else if (mode === "use" && shot) {
+    } else if (mode === "use" && shot && !orbit) {
       wantPos.set(...shot.pos);
       wantLook.set(...shot.look);
       dir.copy(wantLook).sub(wantPos);
       const right = eye.set(-dir.z, 0, dir.x).normalize();
       if (tall) {
         // phones: step back, and leave the lower half for the panel
-        if (using === "mat") wantLook.x = -2.6;
+        if (using === "mat") wantLook.z = -0.7;
         wantPos.addScaledVector(dir, -(shot.back ?? 0.55));
         wantLook.y -= dir.length() * (using === "mat" ? 0.12 : (shot.drop ?? 0.42));
       } else wantLook.addScaledVector(right, shot.side ?? 0);
-    } else if (room) {
-      const dist = zoom * (tall ? 1.5 : 1);
-      eye.set(pos.x * 0.55, 1.2, pos.z * 0.55);
-      dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-      wantPos.copy(eye).addScaledVector(dir, dist);
-      wantLook.copy(eye);
     } else {
+      if (room) fov = tall ? 72 : 58;
       const dist = zoom * (tall ? 1.25 : 1);
       eye.set(pos.x, pos.y * 0.5 + 1.75, pos.z);
+      // the camera stops just above the ground, but it can still tilt up from there
+      const stand = Math.max(pitch, Math.asin(THREE.MathUtils.clamp((0.35 - eye.y) / dist, -1, 1)));
+      dir.set(Math.sin(yaw) * Math.cos(stand), Math.sin(stand), Math.cos(yaw) * Math.cos(stand));
+      let free = hitBuilding(eye, dir, dist, 0.35).distance;
+      if (room) free = Math.min(free, toWall(), hitBuilding(eye, dir, dist, 0.35, pillars).distance);
+      const d = room ? free : Math.max(1.6, free);
+      wantPos.copy(eye).addScaledVector(dir, d);
       dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-      const free = hitBuilding(eye, dir, dist, 0.35).distance;
-      wantPos.copy(eye).addScaledVector(dir, Math.max(1.6, free));
-      wantLook.copy(eye);
+      wantLook.copy(wantPos).addScaledVector(dir, -Math.max(d, 3));
+      // no space behind the dog: look over its head
+      if (room && d < 2.2) wantPos.y += (2.2 - d) * 0.6;
     }
     const k = snap ? 1 : 1 - Math.exp(-dt * (mode === "walk" ? 7 : 2.6));
     camera.position.lerp(wantPos, k);
     look.lerp(wantLook, mode === "walk" && !snap ? 1 - Math.exp(-dt * 11) : k);
     camera.lookAt(look);
-    if (camera.near !== clip) {
+    room?.sides(camera.position);
+    if (camera.near !== clip || Math.abs(camera.fov - fov) > 0.01) {
       camera.near = clip;
+      camera.fov += (fov - camera.fov) * k;
       camera.updateProjectionMatrix();
     }
   };
@@ -406,7 +448,7 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     if (push > 0.05) {
       heading += wrap(Math.atan2(mx, mz) - heading) * (1 - Math.exp(-dt * 12));
       // swing the camera behind the dog, unless the visitor is looking around
-      if (!room && clock - lastDrag > 1.4) {
+      if (clock - lastDrag > 1.4) {
         const off = wrap(heading + Math.PI - yaw);
         yaw += Math.sin(off) * dt * (goal ? 1.5 : 0.85);
       }
@@ -485,6 +527,9 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
     town.group.visible = !room;
     if (room) room.group.visible = true;
     drops.visible = false;
+    orbit = false;
+    fill.intensity = room ? 0.7 : 0;
+    pillars = (room?.circles ?? []).filter((c) => c.h || c.r > 0.6).map((c) => ({ id: null, x: c.x, z: c.z, turn: 0, hw: c.r * 0.7, hd: c.r * 0.7, h: c.h ?? 1.3 }));
     const half = room ? 13 : 34;
     Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half });
     sun.shadow.camera.updateProjectionMatrix();
@@ -556,11 +601,11 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
       setRoom({ maifit: gym, mesub: library, organic: shop, home: study, contact: post }[id]);
       mode = "walk";
       focus = null;
-      pos.set(0.4, 0, 4.9);
+      pos.set(0.9, 0, 3.4);
       heading = Math.PI;
-      yaw = Math.PI / 4;
-      pitch = 0.62;
-      zoom = 15.5;
+      yaw = 0.8;
+      pitch = 0.42;
+      zoom = 8;
       speed = 0;
       wave = 1.4;
       aim(0, true);
@@ -596,6 +641,7 @@ export function startEngine(host: HTMLElement, reduced: boolean, events: EngineE
       mode = "walk";
       using = null;
       if (workout) pos.set(1.5, 0, 0.6);
+      if (orbit) orbit = false;
       workout = null;
       pressed = false;
       keys.clear();

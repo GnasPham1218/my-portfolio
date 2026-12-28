@@ -39,7 +39,7 @@ function Mat({ engine, workout, onReset }: { engine: Engine; workout: { reps: nu
         {workout.last && ` · ${workout.last}`}
       </p>
       <p>
-        A rep counts when the {rule.joint} goes below {rule.bottom}° and back above {rule.top}°, the same rule as in MAIFit. Let go too early and see what happens.
+        Go below {rule.bottom}° at the {rule.joint}, then back above {rule.top}°: the rule MAIFit uses.
       </p>
     </div>
   );

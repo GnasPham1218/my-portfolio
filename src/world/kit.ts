@@ -77,7 +77,7 @@ export class Kit {
   }
 
   build(material: THREE.Material, shadows = true) {
-    const mesh = new THREE.Mesh(mergeGeometries(this.parts), material);
+    const mesh = new THREE.Mesh(this.parts.length ? mergeGeometries(this.parts) : new THREE.BufferGeometry(), material);
     this.parts.forEach((p) => p.dispose());
     this.parts = [];
     mesh.castShadow = shadows;

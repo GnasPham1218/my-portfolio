@@ -38,6 +38,8 @@ export interface Circle {
   x: number;
   z: number;
   r: number;
+  /** height, for things taller than an armchair: the camera stays out of them */
+  h?: number;
 }
 /** a box on the ground the dog cannot walk through; `id` says what a click on it opens */
 export interface Block {

@@ -103,13 +103,13 @@
 .w-switch button, .w-nodes button { min-height: 42px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 11px; background: #fff; font-weight: 700; }
 .w-switch button[aria-pressed="true"], .w-nodes button[aria-pressed="true"] { background: var(--tone); border-color: var(--tone); color: #fff; }
 .w-nodes { margin-top: 14px; }
-.w-panel.w-bottom { top: auto; right: auto; left: 50%; bottom: 20px; width: min(720px, calc(100vw - 32px)); transform: translateX(-50%); padding: 16px 18px; animation: none; }
-.w-mat { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; padding-right: 54px; }
-.w-bottom .w-close { position: absolute; top: 16px; right: 16px; float: none; }
+.w-panel.w-bottom { top: auto; right: auto; left: 50%; bottom: 20px; width: min(860px, calc(100vw - 32px)); transform: translateX(-50%); padding: 12px 16px; animation: none; }
+.w-mat { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: center; padding-right: 54px; }
+.w-bottom .w-close { position: absolute; top: 12px; right: 16px; float: none; }
 .w-mat .w-hold { min-height: 48px; font-size: 17px; touch-action: none; user-select: none; -webkit-touch-callout: none; }
 .w-mat .w-hold:active { filter: brightness(0.88); }
-.w-mat p { grid-column: 1 / -1; margin: 0; font-size: 15px; color: var(--soft); }
-.world .w-mat .w-count { color: var(--ink); font-size: 16px; }
+.w-mat p { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--soft); }
+.world .w-mat .w-count { grid-column: auto; min-width: 150px; color: var(--ink); font-size: 15px; }
 .w-mat .w-count b { font-size: 22px; color: var(--tone); }
 .w-asks { display: grid; gap: 8px; margin-top: 14px; }
 .w-asks button { padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; text-align: left; font-weight: 600; }
@@ -137,14 +137,17 @@
 @media (max-width: 860px) {
   .w-inside { top: 128px; }
   .w-panel.w-bottom { left: 0; right: 0; bottom: 0; width: 100%; transform: none; padding-bottom: 26px; }
-  .w-mat { grid-template-columns: 1fr; }
-  .w-mat .w-hold { min-height: 68px; }
+  .w-mat { grid-template-columns: 1fr; gap: 8px; }
+  .w-mat .w-hold { min-height: 60px; }
 }
 
 /* ─── The library of meSub ─────────────────────────────────────────────────── */
 .w-film { position: fixed; background: #000; overflow: hidden; }
 .w-film > div, .w-clip > div, .w-film iframe, .w-clip iframe { display: block; width: 100%; height: 100%; border: 0; }
 .w-clip { aspect-ratio: 16 / 9; margin-top: 14px; border-radius: 12px; overflow: hidden; background: #1d1424; }
+.w-caption { position: fixed; display: grid; grid-template-columns: minmax(0, 1fr); pointer-events: none; font-family: "Be Vietnam Pro", system-ui, sans-serif; }
+.w-caption p { display: flex; align-items: center; justify-content: center; height: var(--bar); margin: 0; border-radius: 99px; background: #241a2b; color: #fff; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.w-caption b { color: #ffc91f; }
 .w-film[hidden], .w-clip[hidden] { display: none; }
 .w-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .world .at-mesub p a { color: var(--tone); text-decoration: underline; text-underline-offset: 2px; }

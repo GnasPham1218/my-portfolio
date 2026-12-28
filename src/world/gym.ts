@@ -5,6 +5,7 @@ import { FOODS, totals, type FoodId, type Plate } from "./gymData";
 import { Kit, plank, roundedRect, solid } from "./kit";
 import type { Block, Circle, Spot } from "./places";
 import { FONT, HALF as S, screen, type Room, type Screen } from "./room";
+import { createSides, logoPoster } from "./sides";
 import { RULES, type Workout } from "./workout";
 
 const BASE = import.meta.env.BASE_URL;
@@ -34,13 +35,13 @@ const BLOCKS: Block[] = [
 ];
 const CIRCLES: Circle[] = [
   { x: 0, z: -3.5, r: 0.5 },
-  { x: 4.5, z: 3.4, r: 1.35 },
+  { x: 4.5, z: 3.4, r: 1.35, h: 2.8 },
   { x: 3.1, z: -3.6, r: 0.35 },
   { x: 6.5, z: -3.6, r: 0.35 },
 ];
 
 const SHOTS: Room["shots"] = {
-  mat: { pos: [6.9, 3.3, 1.9], look: [0.0, 1.35, -2.5] },
+  mat: { pos: [8.8, 3.9, 1.5], look: [0.0, 1.45, -2.5] },
   bot: { pos: [0.4, 2.3, 6.6], look: [4.5, 1.55, 3.4], side: 1.4 },
   food: { pos: [4.9, 3.9, 0.2], look: [4.9, 1.25, -4.9], side: 1.7 },
   wall: { pos: [1.6, 3.7, 3.9], look: [-6.8, 3.0, 3.9], side: 1.9 },
@@ -102,7 +103,6 @@ export function createGym() {
   const group = new THREE.Group();
   const k = new Kit(301);
   const glow = new Kit(302);
-  const glass = new Kit(303);
 
   // ── floor and walls ──
   k.box(S * 2 + 1.2, 0.7, S * 2 + 1.2, "#a9adb2", [0, -0.36, 0], { vary: 0 });
@@ -124,21 +124,8 @@ export function createGym() {
     k.box(0.4, 0.34, 1.7, "#c9ced3", [x, 5.35, -S + 1]);
     k.box(0.3, 0.26, 1.3, "#b7bdc3", [x, 4.95, -S + 0.62], { rot: [0.75, 0, 0] });
   }
-  // low front walls and the glass door
-  const front = (x0: number, x1: number, z: number, turn = 0) =>
-    k.at(0, 0, 0, turn, () => {
-      k.box(x1 - x0, 0.95, 0.36, BLUE, [(x0 + x1) / 2, 0.45, z], { vary: 0 });
-      k.box(x1 - x0 + 0.1, 0.1, 0.46, BLUE_TOP, [(x0 + x1) / 2, 0.95, z], { vary: 0 });
-    });
-  front(-S - 0.15, -1.0, S + 0.1);
-  front(1.8, S + 0.15, S + 0.1);
-  front(-S, -S + 2.3, S + 0.1, Math.PI / 2);
-  for (const x of [-0.95, 1.75]) k.box(0.24, 3.3, 0.36, BLUE, [x, 1.65, S + 0.1], { vary: 0 });
-  k.box(2.95, 0.26, 0.4, BLUE_TOP, [0.4, 3.35, S + 0.1], { vary: 0 });
-  for (const x of [-0.75, 0.4, 1.55]) k.box(0.1, 3.1, 0.12, "#eef2f5", [x, 1.62, S + 0.1]);
-  k.box(2.4, 0.1, 0.12, "#eef2f5", [0.4, 0.12, S + 0.1]);
-  for (const x of [0.22, 0.58]) k.box(0.06, 0.7, 0.34, "#5b636b", [x, 1.6, S + 0.1]);
-  glass.box(2.4, 3, 0.04, "#cfeaf5", [0.4, 1.65, S + 0.1], { vary: 0 });
+  const sides = createSides({ wall: WALL, post: BLUE, trim: BLUE, trimTop: BLUE_TOP, frame: "#2c5f8d", door: "#eef2f5", ceiling: "#c4d3e2" }, 340, logoPoster("sign-maifit.png", "An AI fitness web app"));
+  group.add(sides.group);
   k.box(3.2, 0.3, 1.4, "#a9adb2", [0.4, -0.3, S + 1.2]);
   k.box(2.2, 0.05, 0.9, "#6d747b", [0.4, -0.12, S + 1.15]);
 
@@ -249,7 +236,6 @@ export function createGym() {
   const mat = solid();
   group.add(k.build(mat));
   group.add(glow.build(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), false));
-  group.add(glass.build(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.35, roughness: 0.1 }), false));
 
   // ── sign on the left wall ──
   const sign = screen(4, 1, 900);
@@ -477,6 +463,7 @@ export function createGym() {
   const room: Room = {
     place: "maifit",
     group,
+    sides: sides.look,
     spots: SPOTS,
     blocks: BLOCKS,
     circles: CIRCLES,

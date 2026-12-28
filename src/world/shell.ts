@@ -2,13 +2,13 @@ import * as THREE from "three";
 import { Kit, plank, solid } from "./kit";
 import type { UseId } from "./room";
 import { FONT, HALF as S, screen, type Screen } from "./room";
+import { archWindow, createSides } from "./sides";
 
 /** The colors of a room. Four rooms share one shape: only the colors and the furniture change. */
 export interface Palette {
   /** the left wall, the pillars and the low front walls */
   side: string;
   sideDark: string;
-  /** top of the low front walls */
   sideTop: string;
   back: string;
   trim: string;
@@ -96,8 +96,8 @@ export function pickFrom(targets: Target[]) {
   };
 }
 
-/** Floor, walls, windows, glass door and the big screen. Furniture goes into `k`, `glow` (lights) and `glass` before `finish()`. */
-export function createShell(p: Palette, seed: number) {
+/** Floor, walls, ceiling, windows, glass door and the big screen. Furniture goes into `k`, `glow` (lights) and `glass` before `finish()`. */
+export function createShell(p: Palette, seed: number, poster: (s: Screen) => void) {
   const group = new THREE.Group();
   const k = new Kit(seed);
   const glow = new Kit(seed + 1);
@@ -125,43 +125,16 @@ export function createShell(p: Palette, seed: number) {
     k.box(0.4, H, 0.3, p.sideDark, [-S + 0.15, H / 2, -S + 0.12], { vary: 0 });
   });
 
-  // low front walls and the glass door
-  const front = (x0: number, x1: number, turn = 0) =>
-    k.at(0, 0, 0, turn, () => {
-      k.box(x1 - x0, 0.95, 0.36, p.side, [(x0 + x1) / 2, 0.45, S + 0.1], { vary: 0 });
-      k.box(x1 - x0 + 0.1, 0.1, 0.46, p.sideTop, [(x0 + x1) / 2, 0.95, S + 0.1], { vary: 0 });
-    });
-  front(-S - 0.15, -1.0);
-  front(1.8, S + 0.15);
-  front(-S, S, Math.PI / 2);
-  for (const x of [-0.95, 1.75]) k.box(0.24, 3.3, 0.36, p.side, [x, 1.65, S + 0.1], { vary: 0 });
-  k.box(2.95, 0.26, 0.4, p.sideTop, [0.4, 3.35, S + 0.1], { vary: 0 });
-  for (const x of [-0.75, 0.4, 1.55]) k.box(0.1, 3.1, 0.12, p.door, [x, 1.62, S + 0.1]);
-  k.box(2.4, 0.1, 0.12, p.door, [0.4, 0.12, S + 0.1]);
-  for (const x of [0.22, 0.58]) k.box(0.06, 0.7, 0.34, "#8a7f7a", [x, 1.6, S + 0.1]);
-  glass.box(2.4, 3, 0.04, "#f3e6da", [0.4, 1.65, S + 0.1], { vary: 0 });
+  const sides = createSides({ wall: p.back, post: p.side, trim: p.trim, trimTop: p.trimTop, frame: p.frame, door: p.door, ceiling: p.sideTop }, seed + 40, poster);
+  group.add(sides.group);
   k.box(3.2, 0.3, 1.4, "#aba39a", [0.4, -0.3, S + 1.2]);
   k.box(2.2, 0.05, 0.9, p.mat[0], [0.4, -0.12, S + 1.15]);
   k.box(1.9, 0.055, 0.6, p.mat[1], [0.4, -0.118, S + 1.15]);
   k.box(1.8, 0.06, 0.5, p.mat[0], [0.4, -0.116, S + 1.15]);
 
   // two arched windows on the left wall
-  const arch = (r: number, h: number) => {
-    const s = new THREE.Shape();
-    s.moveTo(-r, 0);
-    s.lineTo(r, 0);
-    s.lineTo(r, h);
-    s.absarc(0, h, r, 0, Math.PI, false);
-    return s;
-  };
   left(() => {
-    for (const x of [-4.1, 3.6]) {
-      k.add(plank(arch(0.98, 2.1), 0.12), p.frame, [x, 1.95, -S], { vary: 0 });
-      glow.add(plank(arch(0.84, 2.08), 0.02), "#fff3d2", [x, 2.07, -S + 0.12], { vary: 0 });
-      k.box(0.09, 2.95, 0.07, p.frame, [x, 3.5, -S + 0.16], { vary: 0 });
-      for (const y of [2.75, 3.45, 4.15]) k.box(1.7, 0.08, 0.07, p.frame, [x, y, -S + 0.16], { vary: 0 });
-      k.box(2.3, 0.16, 0.5, p.trim, [x, 1.88, -S + 0.2], { vary: 0 });
-    }
+    for (const x of [-4.1, 3.6]) archWindow(k, glow, x, p.frame, p.trim);
   });
 
   // big screen and bars
@@ -186,6 +159,7 @@ export function createShell(p: Palette, seed: number) {
 
   return {
     group, k, glow, glass, left, big, bars,
+    sides: sides.look,
     /** an empty text removes the line */
     setBar(i: number, text: string, bg = "#fffaf1", color = "#2a2420") {
       clear(bars[i], bg);

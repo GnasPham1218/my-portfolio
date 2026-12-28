@@ -28,7 +28,8 @@ Bản vũ trụ (`src/space`) và bản 2D (`src/Portfolio.tsx`) phải được
 | `dog.ts` | Chú chó: có gối, khuỷu tay; đi, nhảy, vẫy tay, squat, hít đất (`pose`) |
 | `bot.ts` | MBotFit: mặt là canvas, các kiểu `happy`, `think`, `talk`, `cheer` |
 | `room.ts` | Kiểu `Room` chung cho mọi phòng: vật cản, chỗ tương tác, góc máy (`Shot`), màn hình canvas (`screen`) |
-| `shell.ts` | Khung chung của 4 phòng meSub, Organic, home, contact: sàn, tường, cửa, màn hình lớn, đèn, cây; mỗi phòng chỉ đổi bảng màu và đồ đạc |
+| `shell.ts` | Khung chung của 4 phòng meSub, Organic, home, contact: sàn, tường trái và sau, màn hình lớn, đèn, cây; mỗi phòng chỉ đổi bảng màu và đồ đạc |
+| `sides.ts` | Tường phải, tường trước có cửa và trần của cả 5 phòng; phần nào nằm giữa camera và phòng thì tự ẩn |
 | `library.ts` | Phòng meSub: đồ đạc, màn chiếu, bảng thẻ, màn hình bàn học và góc thu âm |
 | `libraryData.ts` | Phụ đề, từ nghe sai, thẻ từ vựng, mốc thời gian của giọng đọc, lấy từ repo meSub |
 | `LibraryTools.tsx` | Các bảng điều khiển trong phòng meSub |
@@ -100,5 +101,7 @@ Thêm một phòng: viết hàm trả về `Room` (xem `library.ts`), thêm `id`
 
 - Chú chó cao khoảng 2 đơn vị, nhìn về +z, chân ở y = 0.
 - Class CSS trong `world.css` có tiền tố `w-` hoặc `at-`. Đừng dùng tên trần như `organic`, `contact`: chúng trùng với `index.css`.
+- Trong phòng, camera xoay đủ 360 độ quanh chú chó và dừng lại trước tường, trần, đồ cao (`circles` có `h`). Góc máy của `Shot` được phép đứng ngoài phòng.
+- Phụ đề của màn chiếu là chữ HTML đặt lên hai thanh dưới video, và canvas không trong suốt: trên máy của Sang, vùng canvas dưới video từng bị mất hình.
 - Unikey nuốt phím thật và gửi ký tự khác không có `code` (`w` thành `ư`). Logic đoán lại phím nằm trong `keys.ts`.
 - Thêm `#debug` vào địa chỉ để dùng `window.__world` trong console (`stats()`, `open(id)`, `enterRoom(id)`, `use(id)`).

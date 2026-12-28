@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { seeded } from "./kit";
-import type { Now } from "./libraryData";
 import type { Block, Circle, Spot } from "./places";
 import { FONT, HALF as S, screen, type Room, type Screen } from "./room";
 import { BIG as VIDEO, createShell, FRAME, wrap, type Palette } from "./shell";
+import { logoPoster } from "./sides";
 
 const BASE = import.meta.env.BASE_URL;
 const LOOK: Palette = {
@@ -88,7 +88,7 @@ function row(s: Screen, words: string[], lit: number, y: number, size: number, o
 }
 
 export function createLibrary() {
-  const shell = createShell(LOOK, 401);
+  const shell = createShell(LOOK, 401, logoPoster("sign-mesub.png", "Learn words from videos"));
   const { group, k, left } = shell;
   const rand = seeded(77);
 
@@ -206,22 +206,12 @@ export function createLibrary() {
   still.onload = drawStill;
   still.src = `${BASE}world/ocean.jpg`;
 
-  let barKey = "";
-  const setBar = (i: number, words: string[], lit: number, on: string) => {
-    const s = bars[i];
-    s.g.fillStyle = words.length ? INK : "#f7f1e8";
+  // the subtitles themselves are text on the page, on top of these two empty bars
+  for (const s of bars) {
+    s.g.fillStyle = "#f7f1e8";
     s.g.fillRect(0, 0, s.W, s.H);
-    if (words.length) row(s, words, lit, s.H / 2 + 3, i ? 42 : 46, on, "#ffffff");
     s.done();
-  };
-  const setSubtitle = (now: Now | null, mode: "both" | "vi" | "source") => {
-    const key = now ? `${mode}${now.said}/${now.viSaid}/${now.source[0]}${now.vi[0]}${now.source.length}` : "none";
-    if (key === barKey) return;
-    barKey = key;
-    setBar(0, now ? (mode === "source" ? now.source : now.vi) : [], mode === "source" ? (now?.said ?? 0) : (now?.viSaid ?? 0), YELLOW);
-    setBar(1, now && mode === "both" ? now.source : [], now?.said ?? 0, YELLOW);
-  };
-  setSubtitle(null, "both");
+  }
 
   const cards = Array.from({ length: 9 }, (_, i) => {
     const s = screen(BOARD.w, BOARD.h, 256);
@@ -353,6 +343,7 @@ export function createLibrary() {
   const room: Room = {
     place: "mesub",
     group,
+    sides: shell.sides,
     spots: SPOTS,
     blocks: BLOCKS,
     circles: CIRCLES,
@@ -370,7 +361,6 @@ export function createLibrary() {
       return x > 3.9 && y > 0.4 && y < 4.1 ? { spot: "mic" } : null;
     },
     reset() {
-      setSubtitle(null, "both");
       setDesk(null);
       setMic(null, 0);
       setCards([]);
@@ -378,5 +368,5 @@ export function createLibrary() {
     update() {},
   };
   const corner = (x: number, y: number) => new THREE.Vector3(VIDEO.x + (x * VIDEO.w) / 2, VIDEO.y + (y * VIDEO.h) / 2, -S + FRAME);
-  return { ...room, setSubtitle, setCards, setDesk, setMic, /** top left and bottom right corner of the video */ picture: [corner(-1, 1), corner(1, -1)] };
+  return { ...room, setCards, setDesk, setMic, /** top left and bottom right corner of the video */ picture: [corner(-1, 1), corner(1, -1)] };
 }

@@ -4,6 +4,7 @@ import type { Block, Circle, Spot } from "./places";
 import { HALF as S, screen, type Room } from "./room";
 import { APP, count, EMPTY_SHOP, invoice, left as stockLeft, lines, money, PRODUCTS, STEPS, type ProductId, type Shop } from "./shopData";
 import { BLACK, clear, createShell, pickFrom, target, write, type Palette, type Target } from "./shell";
+import { logoPoster } from "./sides";
 
 const LOOK: Palette = {
   side: "#7d9e63", sideDark: "#6b8b54", sideTop: "#93b578", back: "#f0e2c4", trim: "#2f5d43", trimTop: "#3f7355",
@@ -39,7 +40,7 @@ const BLOCKS: Block[] = [
   { id: null, x: 3.6, z: 4.2, turn: 0, hw: 0.75, hd: 1.6, h: 2.2 },
 ];
 const CIRCLES: Circle[] = [
-  { x: PHONE.x, z: PHONE.z, r: 1.35 },
+  { x: PHONE.x, z: PHONE.z, r: 1.35, h: 5 },
   { x: -4.3, z: -2.2, r: 0.55 },
   { x: -5.9, z: 3.0, r: 0.4 },
   { x: 5.2, z: 4.3, r: 0.5 },
@@ -103,7 +104,7 @@ function fill(k: Kit, id: ProductId, rand: () => number) {
 }
 
 export function createShop() {
-  const shell = createShell(LOOK, 501);
+  const shell = createShell(LOOK, 501, logoPoster("sign-organic.png", "Customer web, admin web, mobile app"));
   const { group, k, glow, glass, left, big } = shell;
   const rand = seeded(91);
   const targets: Target[] = [];
@@ -306,9 +307,6 @@ export function createShop() {
   admin.mesh.rotation.y = Math.PI / 2;
   group.add(admin.mesh);
 
-  // striped awning over the door
-  for (let i = 0; i < 9; i++) k.box(0.33, 0.05, 1.0, i % 2 ? "#f7f3e8" : GREEN, [-0.92 + i * 0.33, 3.22, S + 0.68], { rot: [0.5, 0, 0], vary: 0 });
-  for (let i = 0; i < 9; i++) k.cyl(0.165, 0.165, 0.04, 12, i % 2 ? "#f7f3e8" : GREEN, [-0.92 + i * 0.33, 2.97, S + 1.13], { rot: [Math.PI / 2, 0, 0], vary: 0 });
   shell.finish();
 
   // ── things that move: QR stand, receipt, basket ──
@@ -506,6 +504,7 @@ export function createShop() {
   const room: Room = {
     place: "organic",
     group,
+    sides: shell.sides,
     spots: SPOTS,
     blocks: BLOCKS,
     circles: CIRCLES,
