@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ARCH, EMAIL, EXT_NODES, FACTS, GITHUB_URL, LINKEDIN_URL, MAIFIT_PERIOD, MAIFIT_POINTS, MAIFIT_REPO, MAIFIT_SUMMARY, MAIFIT_TAGS, MAIFIT_URL, MAIN_NODES, METRICS, ORGANIC_LINKS, ORGANIC_PERIOD, ORGANIC_POINTS, ORGANIC_SUMMARY, ORGANIC_TAGS, RESUME_URL, SECTIONS, SKILL_GROUPS, type NodeId } from "./data";
+import { ARCH, EMAIL, EXT_NODES, FACTS, GITHUB_URL, LINKEDIN_URL, MAIFIT_PERIOD, MAIFIT_POINTS, MAIFIT_REPO, MAIFIT_SUMMARY, MAIFIT_TAGS, MAIFIT_URL, MAIN_NODES, MESUB_PERIOD, MESUB_POINTS, MESUB_SUMMARY, MESUB_TAGS, MESUB_URL, METRICS, ORGANIC_LINKS, ORGANIC_PERIOD, ORGANIC_POINTS, ORGANIC_SUMMARY, ORGANIC_TAGS, RESUME_URL, SECTIONS, SKILL_GROUPS, type NodeId } from "./data";
 
 // ─── Hooks ────────────────────────────────────────────────────────────────────
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -452,7 +452,7 @@ export default function Portfolio({ onSpace }: { onSpace?: () => void }) {
         <section id="projects" className="projects">
           <div className="projects-head reveal">
             <h2>Projects</h2>
-            <span className="mono mute">2 projects · 1 live in production</span>
+            <span className="mono mute">3 projects</span>
           </div>
 
           {/* MAIFit */}
@@ -526,6 +526,28 @@ export default function Portfolio({ onSpace }: { onSpace?: () => void }) {
                   {l.label}
                 </a>
               ))}
+            </div>
+          </article>
+
+          {/* meSub */}
+          <article className="tile reveal pad organic">
+            <div className="organic-top">
+              <span className="badge soft">In development · {MESUB_PERIOD}</span>
+              <span className="small mute">Solo project</span>
+            </div>
+            <div className="mesub-title">
+              <img src={`${import.meta.env.BASE_URL}mesub-logo.svg`} alt="meSub logo" width="52" height="52" />
+              <h3>meSub</h3>
+            </div>
+            <p>{MESUB_SUMMARY}</p>
+            <ul className="points">
+              {MESUB_POINTS.map((t) => <li key={t}>{t}</li>)}
+            </ul>
+            <ul className="tags">
+              {MESUB_TAGS.map((t) => <li key={t}>{t}</li>)}
+            </ul>
+            <div className="actions">
+              <a className="btn primary sm" href={MESUB_URL} target="_blank" rel="noopener noreferrer">Open website</a>
             </div>
           </article>
         </section>

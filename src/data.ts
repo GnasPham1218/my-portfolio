@@ -98,6 +98,19 @@ export const ORGANIC_POINTS = [
 ];
 export const ORGANIC_TAGS = ["Java 17", "Spring Boot 3", "React 19", "React Native (Expo)", "MySQL", "payOS", "Python"];
 
+export const MESUB_URL = "https://mesub.gnaspham1218.dev";
+export const MESUB_PERIOD = "12/2026 – now";
+export const MESUB_SUMMARY =
+  "A browser extension and companion website that help Vietnamese speakers learn from foreign-language YouTube videos.";
+export const MESUB_POINTS = [
+  "Merges a video's captions into full sentences, lets AI flag misheard words, then shows bilingual subtitles on the video.",
+  "Translates in 10-minute chunks, starting with the part being watched; if the connection drops, only the missing sentences are requested again.",
+  "Reads the translation aloud with a Vietnamese voice that runs entirely in the browser, coloring each word as it is spoken.",
+  "Works with 4 AI providers using the user's own API key, encrypted with AES-GCM and never visible to the page.",
+  "Google sign-in syncs translations and saved words through Supabase; on the website, people share and rate translations.",
+];
+export const MESUB_TAGS = ["TypeScript", "React", "WXT (Manifest V3)", "Supabase", "PostgreSQL", "ONNX Runtime Web", "IndexedDB", "Vitest"];
+
 export type NodeId = "react" | "nginx" | "spring" | "pg" | "ollama" | "gemini" | "payos";
 export const ARCH: Record<NodeId, { name: string; sub: string; why: string }> = {
   react: { name: "React", sub: "TypeScript", why: "Static build served by Nginx in a container. Rep counting runs here with MediaPipe, so no video ever leaves the device." },

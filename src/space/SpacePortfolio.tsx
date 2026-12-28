@@ -13,6 +13,11 @@ import {
   MAIFIT_TAGS,
   MAIFIT_URL,
   MAIN_NODES,
+  MESUB_PERIOD,
+  MESUB_POINTS,
+  MESUB_SUMMARY,
+  MESUB_TAGS,
+  MESUB_URL,
   METRICS,
   ORGANIC_LINKS,
   ORGANIC_PERIOD,
@@ -29,7 +34,7 @@ import Universe, { type ScrollState } from "./Universe";
 import "./space.css";
 
 const BASE = import.meta.env.BASE_URL;
-const NAV: StationId[] = ["about", "skills", "maifit", "organic", "contact"];
+const NAV: StationId[] = ["about", "skills", "maifit", "organic", "mesub", "contact"];
 
 /** Phrases the hero role line types out, one after another, like a terminal prompt. */
 const ROLE_PHRASES = [
@@ -406,10 +411,40 @@ export default function SpacePortfolio({ onClassic }: { onClassic: () => void })
           </div>
         </section>
 
+        {/* ── meSub ── */}
+        <section id="mesub" className={sec("mesub")}>
+          <div className="glass">
+            <span className="kicker">// planet 05 · in development</span>
+            <div className="ptitle">
+              <img src={`${BASE}mesub-logo.svg`} alt="meSub logo" width="52" height="52" />
+              <div>
+                <h2>meSub</h2>
+                <p className="mute small">Solo project · {MESUB_PERIOD}</p>
+              </div>
+            </div>
+            <p>{MESUB_SUMMARY}</p>
+            <ul className="points">
+              {MESUB_POINTS.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+            <ul className="tags">
+              {MESUB_TAGS.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+            <div className="actions">
+              <a className="space-btn primary" href={MESUB_URL} target="_blank" rel="noopener noreferrer">
+                Open website ↗
+              </a>
+            </div>
+          </div>
+        </section>
+
         {/* ── Contact ── */}
         <section id="contact" className={sec("contact")}>
           <div className="glass">
-            <span className="kicker">// station 05 · contact</span>
+            <span className="kicker">// station 06 · contact</span>
             <h2>Hiring a fresher Java backend developer?</h2>
             <p className="mute">Send me a signal. I'll get back to you.</p>
             <button type="button" className="mail" onClick={copyEmail}>

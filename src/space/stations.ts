@@ -1,7 +1,7 @@
 import { SKILL_GROUPS } from "../data";
 
 // ─── Stops of the camera tour (one per page section) ─────────────────────────
-export type StationId = "hero" | "about" | "skills" | "maifit" | "organic" | "contact";
+export type StationId = "hero" | "about" | "skills" | "maifit" | "organic" | "mesub" | "contact";
 
 export interface Station {
   id: StationId;
@@ -24,7 +24,8 @@ export const STATIONS: Station[] = [
   { id: "skills", label: "Skills", section: "skills", dist: 12.5, side: -1, shift: 0.3, shiftY: 0.22 },
   { id: "maifit", label: "MAIFit", section: "maifit", dist: 14.5, side: 1, shift: 0.3, shiftY: 0.22 },
   { id: "organic", label: "Organic Food", section: "organic", dist: 6.5, side: -1, shift: 0.3, shiftY: 0.24 },
-  { id: "contact", label: "Contact", section: "contact", dist: 5.5, side: 1, shift: 0.3, shiftY: 0.24 },
+  { id: "mesub", label: "meSub", section: "mesub", dist: 6, side: 1, shift: 0.3, shiftY: 0.24 },
+  { id: "contact", label: "Contact", section: "contact", dist: 5.5, side: -1, shift: 0.3, shiftY: 0.24 },
 ];
 
 // ─── Planets ─────────────────────────────────────────────────────────────────
@@ -52,7 +53,8 @@ export const PLANETS: PlanetDef[] = [
   { id: "skills", name: "Skills", radius: 1.35, orbit: 14, angle: -0.25, colors: ["#331a6e", "#a78bfa", "#f1e9ff"], glow: "#b69cff", tilt: -0.25, speed: 0.075 },
   { id: "maifit", name: "MAIFit", radius: 2, orbit: 19.5, angle: -0.8, colors: ["#0a3470", "#2b8cf6", "#a6d8ff"], glow: "#4aa8ff", tilt: 0.2, speed: 0.05 },
   { id: "organic", name: "Organic Food", radius: 1.15, orbit: 25.5, angle: -1.3, colors: ["#0d4326", "#22a55b", "#d0f7de"], glow: "#4cd98a", tilt: 0.12, speed: 0.036 },
-  { id: "contact", name: "Contact", radius: 0.7, orbit: 30, angle: -1.75, colors: ["#4a3a10", "#f2b33d", "#fff1c9"], glow: "#ffd27a", tilt: 0, speed: 0.028 },
+  { id: "mesub", name: "meSub", radius: 1, orbit: 30, angle: -1.75, colors: ["#3b0a75", "#c81e8c", "#ffc2dc"], glow: "#f0386b", tilt: -0.18, speed: 0.028 },
+  { id: "contact", name: "Contact", radius: 0.7, orbit: 34.5, angle: -2.2, colors: ["#4a3a10", "#f2b33d", "#fff1c9"], glow: "#ffd27a", tilt: 0, speed: 0.022 },
 ];
 
 // ─── Skill belts around the Skills planet ────────────────────────────────────
